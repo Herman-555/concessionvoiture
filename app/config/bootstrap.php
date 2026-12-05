@@ -15,9 +15,10 @@ require __DIR__ . '/errors.php';
 
 $config = require __DIR__ . '/app.php';
 Flight::set('config', $config);
+Flight::set('auth.config', $config['auth']);
 Flight::set('flight.views.path', PROJECT_ROOT . '/app/views');
-Flight::set('db', require __DIR__ . '/services.php');
 
+require __DIR__ . '/services.php';
 require __DIR__ . '/routes.php';
 
 Flight::start();

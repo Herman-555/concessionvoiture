@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Library</title>
+    <title>Concession Voiture</title>
     <style>
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; color: #000; font-family: Arial, sans-serif; }
         main { box-sizing: border-box; width: min(100% - 32px, 400px); padding: 28px; border: 1px solid #ddd; }
@@ -20,4 +20,4 @@
 </head>
 <body>
 <main>
-    <h1>Library</h1>
+    <h1>Concession Voiture</h1>

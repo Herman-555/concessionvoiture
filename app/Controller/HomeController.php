@@ -14,7 +14,7 @@ final class HomeController
     public function index(): void
     {
         $this->app->json([
-            'application' => 'Library API',
+            'application' => 'Concession Voiture API',
             'status' => 'ok',
             'routes' => [
                 'GET /health/db' => 'Vérifier la connexion à la base',

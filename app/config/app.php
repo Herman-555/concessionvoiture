@@ -11,7 +11,7 @@ return [
     'debug' => filter_var($env('APP_DEBUG', 'true'), FILTER_VALIDATE_BOOLEAN),
     'database' => [
         'driver' => $env('DB_DRIVER', 'sqlite'),
-        'path' => $env('DB_PATH', 'var/library.db'),
+        'path' => $env('DB_PATH', 'var/auto.db'),
         'host' => $env('DB_HOST', '127.0.0.1'),
         'port' => $env('DB_PORT', '3306'),
         'name' => $env('DB_NAME', 'library'),

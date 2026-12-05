@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Détail voiture</title></head>
+<body>
+    <h1>Voiture #<?= (int) $voiture['id'] ?></h1>
+    <?php require __DIR__ . '/_notification.php'; ?>
+    <p><a href="/voitures">← Retour vers la liste</a></p>
+    <form method="post" action="/voitures/<?= (int) $voiture['id'] ?>/supprimer"
+          onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
+        <button type="submit">Supprimer</button>
+    </form>
+
+    <h2>Informations principales</h2>
+    <dl>
+        <dt>État</dt><dd><?= htmlspecialchars($voiture['etat']) ?></dd>
+        <dt>Couleur</dt><dd><?= htmlspecialchars($voiture['couleur']) ?></dd>
+        <dt>Prix</dt><dd><?= htmlspecialchars((string) $voiture['prix']) ?></dd>
+        <dt>Kilométrage</dt><dd><?= (int) $voiture['kilometrage'] ?></dd>
+    </dl>
+
+    <h2>Données liées</h2>
+    <dl>
+        <dt>Modèle</dt><dd><?= htmlspecialchars($voiture['modele_nom']) ?></dd>
+        <dt>Année de sortie</dt><dd><?= (int) $voiture['annee_sortie'] ?></dd>
+        <dt>Marque</dt><dd><?= htmlspecialchars($voiture['marque_nom']) ?></dd>
+        <dt>Catégorie</dt><dd><?= htmlspecialchars($voiture['categorie_nom']) ?></dd>
+    </dl>
+
+    <h2>Spécifications moteur</h2>
+    <dl>
+        <dt>Carburant</dt><dd><?= htmlspecialchars((string) ($voiture['carburant'] ?? 'Non renseigné')) ?></dd>
+        <dt>Cylindrée</dt><dd><?= htmlspecialchars((string) ($voiture['cylindree'] ?? 'Non renseignée')) ?></dd>
+        <dt>Puissance</dt><dd><?= htmlspecialchars((string) ($voiture['puissance_ch'] ?? 'Non renseignée')) ?> ch</dd>
+        <dt>Cylindres</dt><dd><?= htmlspecialchars((string) ($voiture['nombre_cylindres'] ?? 'Non renseigné')) ?></dd>
+        <dt>Transmission</dt><dd><?= htmlspecialchars((string) ($voiture['transmission'] ?? 'Non renseignée')) ?></dd>
+    </dl>
+
+    <h2>Historique des prix</h2>
+    <?php if (!$voiture['historique_prix']): ?>
+        <p>Aucun historique de prix disponible.</p>
+    <?php else: ?>
+        <ul>
+            <?php foreach ($voiture['historique_prix'] as $evenement): ?>
+                <li><?= htmlspecialchars((string) $evenement['prix']) ?> jusqu'a : <?= htmlspecialchars((string) $evenement['createdAt']) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <h2>Journal des actions</h2>
+    <?php if (!$journal): ?>
+        <p>Aucune action enregistrée.</p>
+    <?php else: ?>
+        <ul>
+            <?php foreach ($journal as $action): ?>
+                <li>
+                    <?= htmlspecialchars($action['details']) ?>
+                    (<?= htmlspecialchars($action['cree_le']) ?>)
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</body>
+</html>

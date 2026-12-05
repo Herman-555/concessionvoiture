@@ -7,6 +7,11 @@ use App\Controller\ExampleController;
 use App\Controller\HealthController;
 use App\Controller\HelloController;
 use App\Controller\HomeController;
+use App\Controller\VoitureController;
+use App\Controller\VoitureCreationController;
+use App\Controller\CorbeilleController;
+use App\Controller\ModeleController;
+use App\Controller\MarqueController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
 Flight::route('GET /', [HomeController::class, 'index']);
@@ -27,5 +32,18 @@ Flight::route('GET /verify-email', [AuthController::class, 'verifyEmail']);
 Flight::route('GET /account', [AuthController::class, 'account']);
 Flight::route('GET /auth/session', [AuthController::class, 'session']);
 Flight::route('POST /logout', [AuthController::class, 'logout']);
+Flight::route('GET /voitures', [VoitureController::class, 'liste']);
+Flight::route('GET /voitures/create', [VoitureCreationController::class, 'formulaire']);
+Flight::route('POST /voitures/create', [VoitureCreationController::class, 'enregistrer']);
+Flight::route('GET /corbeille', [CorbeilleController::class, 'afficher']);
+Flight::route('POST /voitures/@id/supprimer', [CorbeilleController::class, 'supprimer']);
+Flight::route('POST /corbeille/@id/restaurer', [CorbeilleController::class, 'restaurer']);
+Flight::route('POST /corbeille/@id/supprimer-definitivement', [CorbeilleController::class, 'supprimerDefinitivement']);
+Flight::route('GET /marques/create', [MarqueController::class, 'formulaireCreation']);
+Flight::route('POST /marques/create', [MarqueController::class, 'enregistrer']);
+Flight::route('GET /modeles/create', [ModeleController::class, 'formulaireInformations']);
+Flight::route('POST /modeles/create/specifications', [ModeleController::class, 'validerInformations']);
+Flight::route('POST /modeles/create/enregistrer', [ModeleController::class, 'enregistrerAvecSpecifications']);
+Flight::route('GET /voitures/@id', [VoitureController::class, 'detail']);
 
 Flight::map('notFound', [new ErrorController(Flight::app()), 'notFound']);

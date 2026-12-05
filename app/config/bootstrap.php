@@ -13,11 +13,17 @@ if (!is_dir($runtimeDirectory) && !mkdir($runtimeDirectory, 0775, true) && !is_d
 
 require __DIR__ . '/errors.php';
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 $config = require __DIR__ . '/app.php';
 Flight::set('config', $config);
 Flight::set('flight.views.path', PROJECT_ROOT . '/app/views');
 Flight::set('db', require __DIR__ . '/services.php');
 
 require __DIR__ . '/routes.php';
+
+Flight::set('flight.log_errors', true);
 
 Flight::start();

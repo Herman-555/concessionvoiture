@@ -1,0 +1,17 @@
+{
+    "name": "library/flight-app",
+    "description": "Squelette d'application web avec FlightPHP",
+    "type": "project",
+    "require": {
+        "flightphp/core": "^3.10"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

@@ -1,6 +1,6 @@
-# Library — squelette FlightPHP
+# Concession Voiture — squelette FlightPHP
 
-Application PHP FlightPHP 3 organisée selon MVC. Seul `public/` est exposé par le serveur web. Les routes délèguent le traitement aux contrôleurs, qui retournent du JSON ou rendent une vue. La base SQLite locale est vide de schéma et stockée dans `var/`.
+Application PHP FlightPHP 3 organisée selon MVC. Seul `public/` est exposé par le serveur web. Les routes délèguent le traitement aux contrôleurs, qui retournent du JSON ou rendent une vue. La base SQLite locale est stockée dans `var/`.
 
 ## Installation et démarrage
 
@@ -49,9 +49,9 @@ Flight cherche `hello` dans `app/views/`; la vue échappe le nom avant de l'ins�
 Pour ajouter une route, créez ou réutilisez un contrôleur sous `app/Controller/`, puis enregistrez sa méthode dans `app/config/routes.php` :
 
 ```php
-Flight::route('GET /books', [BookController::class, 'index']);
-Flight::route('POST /books', [BookController::class, 'store']);
-Flight::route('GET /books/@id', [BookController::class, 'show']);
+Flight::route('GET /voitures', [VoitureController::class, 'index']);
+Flight::route('POST /voitures', [VoitureController::class, 'store']);
+Flight::route('GET /voitures/@id', [VoitureController::class, 'show']);
 ```
 
 Les préfixes `GET`, `POST`, `PUT` et `DELETE` limitent une route à la méthode HTTP indiquée. Sans préfixe, Flight accepte toutes les méthodes. Les paramètres `@id` sont transmis au contrôleur dans l'ordre de la route.
@@ -61,7 +61,7 @@ Dans le contrôleur, les paramètres query se lisent avec `$this->app->request()
 Pour rediriger depuis une méthode de contrôleur :
 
 ```php
-$this->app->redirect('/books');
+$this->app->redirect('/voitures');
 return;
 ```
 
@@ -75,7 +75,7 @@ Configuration SQLite par défaut :
 
 ```dotenv
 DB_DRIVER=sqlite
-DB_PATH=var/library.db
+DB_PATH=var/concession_voiture.db
 ```
 
 Les chemins relatifs partent de la racine du projet. `var/` contient la base et les journaux; tout son contenu est ignoré par Git.
@@ -86,14 +86,14 @@ Pour MySQL, configurez `.env` :
 DB_DRIVER=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_NAME=library
+DB_NAME=concession_voiture
 DB_USER=root
 DB_PASSWORD=mot-de-passe-local
 ```
 
 La base MySQL doit déjà exister. Réglez `APP_DEBUG=false` en production. Le PDO configuré dans `app/config/services.php` est accessible depuis les contrôleurs avec `$this->app->get('db')`; utilisez des requêtes préparées pour les données utilisateur.
 
-`var/library.db` est fourni vide. Aucune table n'est créée automatiquement. `database/migrate.php` vérifie seulement la connexion :
+Exécutez `database/migrate.php` pour initialiser le schéma et les données de test (`sql/`) :
 
 ```sh
 php database/migrate.php

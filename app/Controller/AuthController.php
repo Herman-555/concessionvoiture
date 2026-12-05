@@ -1,0 +1,146 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Middleware\AuthMiddleware;
+use App\Service\AuthService;
+use flight\Engine;
+
+final class AuthController
+{
+    private AuthService $auth;
+    private AuthMiddleware $middleware;
+    /** @var array{environment:string} */
+    private array $authConfig;
+
+    public function __construct(private Engine $app)
+    {
+        $this->auth = $app->get('authService');
+        $this->middleware = $app->get('authMiddleware');
+        $this->authConfig = $app->get('auth.config');
+    }
+
+    public function loginForm(): void
+    {
+        $this->app->render('auth/login');
+    }
+
+    public function signupForm(): void
+    {
+        $this->app->render('auth/signup');
+    }
+
+    public function forgotForm(): void
+    {
+        $this->app->render('auth/forgot-password');
+    }
+
+    public function resetForm(): void
+    {
+        $token = (string) ($this->app->request()->query->token ?? '');
+        if (!$this->auth->jetonReinitialisationValide($token)) {
+            $this->app->render('auth/message', [
+                'message' => 'Autorisation invalide ou expirée. Vérifiez d’abord votre e-mail et votre téléphone.',
+            ]);
+            return;
+        }
+        $this->app->render('auth/reset-password', ['token' => $token]);
+    }
+
+    public function signup(): void
+    {
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->inscrire(
+            (string) ($data->nom ?? ''),
+            (string) ($data->email ?? ''),
+            (string) ($data->telephone ?? ''),
+            (string) ($data->password ?? ''),
+            (string) ($data->confirm_password ?? '')
+        );
+
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function login(): void
+    {
+        $data = $this->app->request()->data;
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+
+        $resultat = $this->auth->connecter(
+            (string) ($data->email ?? ''),
+            (string) ($data->password ?? ''),
+            $ip
+        );
+
+        if (isset($resultat['session'])) {
+            $this->ecrireCookie($resultat['session']['token'], $resultat['session']['expires_at']);
+        }
+
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function forgotPassword(): void
+    {
+        $data = $this->app->request()->data;
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+
+        $resultat = $this->auth->autoriserReinitialisation(
+            (string) ($data->email ?? ''),
+            (string) ($data->telephone ?? ''),
+            $ip
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function resetPassword(): void
+    {
+        $data = $this->app->request()->data;
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+
+        $resultat = $this->auth->reinitialiserMotDePasse(
+            (string) ($data->token ?? ''),
+            (string) ($data->password ?? ''),
+            (string) ($data->confirm_password ?? ''),
+            $ip
+        );
+
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function account(): void
+    {
+        $user = $this->middleware->exigerConnexion(true);
+        if ($user === null) {
+            return;
+        }
+        $this->app->render('auth/account', ['user' => $user]);
+    }
+
+    public function session(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+        $this->app->json(['ok' => true, 'user' => $user]);
+    }
+
+    public function logout(): void
+    {
+        $this->auth->deconnecter($this->middleware->extraireJeton());
+        $this->ecrireCookie('', time() - 3600);
+        $this->app->json(['ok' => true, 'message' => 'Déconnexion réussie.', 'redirect' => '/login']);
+    }
+
+    private function ecrireCookie(string $valeur, int $expiration): void
+    {
+        setcookie('concession_voiture_auth', $valeur, [
+            'expires' => $expiration,
+            'path' => '/',
+            'secure' => $this->authConfig['environment'] !== 'development',
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
+    }
+}

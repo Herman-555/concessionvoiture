@@ -1,6 +1,6 @@
 {
-    "name": "library/flight-app",
-    "description": "Squelette d'application web avec FlightPHP",
+    "name": "concession-voiture/flight-app",
+    "description": "Application web de concession voiture avec FlightPHP",
     "type": "project",
     "require": {
         "flightphp/core": "^3.10"

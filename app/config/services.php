@@ -19,6 +19,7 @@ try {
         }
 
         $pdo = new PDO('sqlite:' . $path);
+        $pdo->exec('PRAGMA foreign_keys = ON');
     } elseif ($config['driver'] === 'mysql') {
         $dsn = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
@@ -34,6 +35,17 @@ try {
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
     $pdo->query('SELECT 1')->fetchColumn();
+
+    Flight::set('db', $pdo);
+
+    $auth = Flight::get('config')['auth'];
+    $jwt = new App\Service\JwtService($auth['jwt_secret'], $auth['jwt_ttl'], $auth['issuer']);
+    $authService = new App\Service\AuthService($pdo, $jwt, $auth);
+    $authMiddleware = new App\Middleware\AuthMiddleware(Flight::app(), $authService);
+
+    Flight::set('jwt', $jwt);
+    Flight::set('authService', $authService);
+    Flight::set('authMiddleware', $authMiddleware);
 
     return $pdo;
 } catch (Throwable $exception) {

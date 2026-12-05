@@ -12,10 +12,12 @@ if ($config['database']['driver'] !== 'sqlite') {
 }
 
 Flight::set('config', $config);
+Flight::set('auth.config', $config['auth']);
 $pdo = require PROJECT_ROOT . '/app/config/services.php';
+
 $pdo->exec(
-    'CREATE TABLE IF NOT EXISTS schema_migrations (' .
-    'filename TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+    'CREATE TABLE IF NOT EXISTS migrations_sql (' .
+    'fichier TEXT PRIMARY KEY, applique_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
 );
 
 $files = glob(PROJECT_ROOT . '/sql/*.sql') ?: [];
@@ -23,13 +25,8 @@ sort($files, SORT_STRING);
 
 foreach ($files as $file) {
     $filename = basename($file);
-    if (!preg_match('/^\d{4}-\d{2}-\d{2}-\d{2}-.+\.sql$/', $filename)) {
-        fwrite(STDERR, "Nom de migration invalide : {$filename}\n");
-        exit(1);
-    }
-
-    $check = $pdo->prepare('SELECT 1 FROM schema_migrations WHERE filename = :filename');
-    $check->execute(['filename' => $filename]);
+    $check = $pdo->prepare('SELECT 1 FROM migrations_sql WHERE fichier = :fichier');
+    $check->execute(['fichier' => $filename]);
     if ($check->fetchColumn()) {
         continue;
     }
@@ -42,8 +39,8 @@ foreach ($files as $file) {
     $pdo->beginTransaction();
     try {
         $pdo->exec($sql);
-        $record = $pdo->prepare('INSERT INTO schema_migrations (filename) VALUES (:filename)');
-        $record->execute(['filename' => $filename]);
+        $pdo->prepare('INSERT INTO migrations_sql (fichier) VALUES (:fichier)')
+            ->execute(['fichier' => $filename]);
         $pdo->commit();
         fwrite(STDOUT, "Migration appliquée : {$filename}\n");
     } catch (Throwable $exception) {

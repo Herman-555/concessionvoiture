@@ -3,80 +3,47 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
-use App\Service\JwtService;
+use App\Service\AuthService;
 use flight\Engine;
-use PDO;
 
 final class AuthMiddleware
 {
-    private PDO $db;
-    private JwtService $jwt;
-
-    public function __construct(private Engine $app)
-    {
-        $this->db = $app->get('db');
-        $auth = $app->get('config')['auth'];
-        $this->jwt = new JwtService($auth['jwt_secret'], $auth['jwt_ttl'], $auth['issuer']);
+    public function __construct(
+        private Engine $app,
+        private AuthService $authService
+    ) {
     }
 
-    public function extractToken(): string
+    public function extraireJeton(): string
     {
-        $cookieToken = (string) ($_COOKIE['library_auth'] ?? '');
-        if ($cookieToken !== '') {
-            return $cookieToken;
+        $cookie = (string) ($_COOKIE['concession_voiture_auth'] ?? '');
+        if ($cookie !== '') {
+            return $cookie;
         }
 
-        $header = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? '');
-        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $header, $matches) === 1) {
-            return $matches[1];
+        $header = trim((string) ($_SERVER['HTTP_AUTHORIZATION'] ?? ''));
+        if (stripos($header, 'Bearer ') === 0) {
+            return trim(substr($header, 7));
         }
 
         return '';
     }
 
     /** @return array{id:int,nom:string,email:string,role:string}|null */
-    public function authenticatedUser(): ?array
+    public function utilisateurConnecte(): ?array
     {
-        $token = $this->extractToken();
-        if ($token === '') {
-            return null;
-        }
-
-        $claims = $this->jwt->verify($token);
-        if ($claims === null) {
-            return null;
-        }
-
-        $query = $this->db->prepare(
-            'SELECT u.id, u.nom, u.email, u.role FROM auth_sessions s '
-            . 'JOIN users u ON u.id = s.user_id '
-            . 'WHERE s.token_hash = :token_hash AND s.user_id = :user_id '
-            . 'AND s.revoked_at IS NULL AND s.expires_at > :now'
-        );
-        $query->execute([
-            'token_hash' => hash('sha256', $token),
-            'user_id' => (int) $claims['sub'],
-            'now' => time(),
-        ]);
-
-        $user = $query->fetch();
-        if (!$user) {
-            return null;
-        }
-
-        $user['id'] = (int) $user['id'];
-        return $user;
+        return $this->authService->utilisateurConnecte($this->extraireJeton());
     }
 
     /** @return array{id:int,nom:string,email:string,role:string}|null */
-    public function requireAuthenticated(bool $redirectToLogin = false): ?array
+    public function exigerConnexion(bool $rediriger = false): ?array
     {
-        $user = $this->authenticatedUser();
+        $user = $this->utilisateurConnecte();
         if ($user !== null) {
             return $user;
         }
 
-        if ($redirectToLogin) {
+        if ($rediriger) {
             $this->app->redirect('/login');
             return null;
         }
@@ -86,9 +53,9 @@ final class AuthMiddleware
     }
 
     /** @return array{id:int,nom:string,email:string,role:string}|null */
-    public function requireRole(string ...$roles): ?array
+    public function exigerRole(string ...$roles): ?array
     {
-        $user = $this->requireAuthenticated(false);
+        $user = $this->exigerConnexion(false);
         if ($user === null) {
             return null;
         }

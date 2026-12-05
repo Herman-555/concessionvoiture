@@ -17,8 +17,8 @@
         <small data-error-for="telephone"></small>
     </div>
     <div class="field">
-        <label for="password">Mot de passe (12 caractères minimum)</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+        <label for="password">Mot de passe (6 caractères minimum)</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
         <small data-error-for="password"></small>
     </div>
     <div class="field">

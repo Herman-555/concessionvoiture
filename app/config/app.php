@@ -18,4 +18,12 @@ return [
         'user' => $env('DB_USER', 'root'),
         'password' => $env('DB_PASSWORD', ''),
     ],
+    'auth' => [
+        'jwt_secret' => $env('JWT_SECRET', ''),
+        'jwt_ttl' => (int) $env('JWT_TTL_SECONDS', '1800'),
+        'issuer' => $env('JWT_ISSUER', 'library'),
+        'app_url' => rtrim($env('APP_URL', 'http://localhost:8000'), '/'),
+        'mail_from' => $env('MAIL_FROM', 'no-reply@localhost'),
+        'environment' => $env('APP_ENV', 'development'),
+    ],
 ];

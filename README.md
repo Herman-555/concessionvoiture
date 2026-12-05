@@ -1,119 +1,71 @@
-# Library — squelette FlightPHP
+# Library — FlightPHP
 
-Application PHP FlightPHP 3 organisée selon MVC. Seul `public/` est exposé par le serveur web. Les routes délèguent le traitement aux contrôleurs, qui retournent du JSON ou rendent une vue. La base SQLite locale est vide de schéma et stockée dans `var/`.
+Squelette MVC FlightPHP 3. Seul `public/` est servi par le serveur web. Les routes appellent des méthodes de contrôleurs, qui produisent du JSON ou rendent une vue.
 
-## Installation et démarrage
+## Démarrage
 
-Prérequis : PHP 8.1+, Composer 2 et les extensions `PDO` et `pdo_sqlite` (ou `pdo_mysql` pour MySQL).
+Prérequis : PHP 8.1+, Composer 2, `PDO` et `pdo_sqlite`.
 
 ```sh
 composer install
-```
-
-La configuration locale existe dans `.env` (copiez `.env.example` si besoin). Lancez le serveur de développement :
-
-```sh
+php database/migrate.php
 php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-`public/router.php` est le routeur du serveur PHP intégré; l'entrée HTTP de Flight reste `public/index.php`. Sous Apache, configurez le `DocumentRoot` vers `public/`, activez `mod_rewrite` et autorisez `.htaccess`. Ne rendez pas la racine du dépôt accessible comme dossier public.
+Copiez `.env.example` en `.env`, puis créez un secret JWT aléatoire de 32 octets minimum :
 
-## Architecture MVC et routage
-
-Les routes se trouvent dans `app/config/routes.php`. Elles associent une méthode HTTP et une URL à une méthode de contrôleur. Flight instancie le contrôleur et lui injecte son moteur `flight\Engine`.
-
-```php
-use App\Controller\HelloController;
-
-Flight::route('GET /hello/@name', [HelloController::class, 'show']);
+```sh
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 ```
 
-La route `/hello/@name` appelle `HelloController::show($name)`. Le contrôleur prépare la réponse en rendant la vue :
+Collez le résultat dans `JWT_SECRET` du `.env`. Les fichiers `.env`, `var/` et `vendor/` sont exclus de Git. Pour Apache, le `DocumentRoot` doit pointer vers `public/`.
 
-```php
-final class HelloController
-{
-    public function __construct(private Engine $app) {}
+## Authentification — besoin 1/10
 
-    public function show(string $name): void
-    {
-        $this->app->render('hello', ['name' => $name]);
-    }
-}
-```
+Pages : `/signup`, `/login`, `/forgot-password`, `/reset-password`, `/verify-email` et `/account`. Créez un compte, vérifiez l’adresse e-mail, puis connectez-vous. Les formulaires utilisent `public/assets/auth.js` pour envoyer les données en AJAX et afficher les erreurs près des champs. Ils utilisent uniquement une mise en page centrée minimale, fond blanc, texte noir et Arial.
 
-Flight cherche `hello` dans `app/views/`; la vue échappe le nom avant de l'insérer dans le HTML. `GET /hello/Ada` retourne donc une page HTML, pas du JSON.
+En développement, les liens de vérification et de réinitialisation sont inscrits dans `var/mail.log` pour pouvoir les ouvrir localement. En production, le service utilise PHP `mail()` : configurez l’envoi du courrier sur le serveur et `MAIL_FROM`. Une demande de mot de passe oublié renvoie le même message que l’adresse existe ou non.
 
-`GET /` appelle `HomeController::index()`, qui construit et renvoie le JSON d'accueil. Les autres exemples suivent la même convention : `/health/db` appelle `HealthController::database()`, et les exemples GET/POST appellent `ExampleController`.
+La table `users` est créée par `sql/2026-12-05-01-authentification.sql` avec les champs du besoin. Le même script ajoute les tables techniques pour vérifier les e-mails, réinitialiser les mots de passe, révoquer des JWT et limiter les tentatives. `php database/migrate.php` applique une seule fois les migrations `YYYY-MM-DD-rang-description.sql` du dossier `sql/`.
 
-Pour ajouter une route, créez ou réutilisez un contrôleur sous `app/Controller/`, puis enregistrez sa méthode dans `app/config/routes.php` :
+### Hachage des mots de passe
+
+Le hachage est exécuté dans `app/Controller/AuthController.php`, par `password_hash()` lors de l’inscription et du changement de mot de passe. Le code privilégie **Argon2id** (`PASSWORD_ARGON2ID`, mémoire 64 MiB, 3 itérations) quand PHP le prend en charge; sinon il utilise `PASSWORD_DEFAULT`. La connexion compare avec `password_verify()`, jamais avec le mot de passe en clair. PHP génère et stocke automatiquement le sel dans la chaîne de hachage de la colonne `users.password`.
+
+### Limite des tentatives
+
+`AuthController` compte les échecs par adresse e-mail et par IP, en enregistrant uniquement une empreinte HMAC des clés dans `auth_login_attempts`. À la cinquième tentative dans une fenêtre de 15 minutes, les essais correspondants sont bloqués 15 minutes. Les demandes de réinitialisation et les essais de jeton invalide sont également limités. En production derrière un proxy, gardez `REMOTE_ADDR` fiable; ne faites pas confiance à un en-tête IP transféré par le client.
+
+### JWT et session
+
+`app/Service/JwtService.php` émet et vérifie les JWT **HS256**. `app/Middleware/AuthMiddleware.php` extrait le jeton (cookie `library_auth` ou en-tête `Authorization: Bearer`) et vérifie la session en base et les rôles. `JWT_SECRET` est lu depuis `.env`/l’environnement et n’est pas codé dans les sources. Le jeton contient notamment `iss`, `sub`, `iat`, `exp` et `jti`; `JWT_TTL_SECONDS` vaut **1800 secondes (30 minutes)** par défaut. Le navigateur le reçoit dans le cookie `library_auth` (HttpOnly, SameSite=Strict, Secure hors développement), pas dans `localStorage`.
+
+Le serveur conserve l’empreinte SHA-256 du JWT dans `auth_sessions`. Chaque vérification de session contrôle signature, expiration, utilisateur et révocation en base. La déconnexion révoque le jeton; une réinitialisation du mot de passe révoque toutes les sessions de l’utilisateur. Les liens d’e-mail utilisent des jetons aléatoires à usage unique, stockés hachés : vérification d’adresse 24 h, réinitialisation 20 min.
+
+## MVC et routes
+
+Les routes sont définies dans `app/config/routes.php` sous la forme `[Controller::class, 'method']`. Par exemple `GET /hello/@name` appelle `HelloController::show($name)`, qui rend `app/views/hello.php`; `GET /` appelle `HomeController::index()` et renvoie du JSON. Les paramètres GET sont dans `$this->app->request()->query`, les données POST/JSON dans `$this->app->request()->data`. Pour ajouter une route :
 
 ```php
 Flight::route('GET /books', [BookController::class, 'index']);
 Flight::route('POST /books', [BookController::class, 'store']);
-Flight::route('GET /books/@id', [BookController::class, 'show']);
 ```
 
-Les préfixes `GET`, `POST`, `PUT` et `DELETE` limitent une route à la méthode HTTP indiquée. Sans préfixe, Flight accepte toutes les méthodes. Les paramètres `@id` sont transmis au contrôleur dans l'ordre de la route.
+Flight injecte `flight\Engine` au constructeur du contrôleur. Une redirection depuis une méthode se fait avec `$this->app->redirect('/books'); return;` (statut 303 par défaut).
 
-Dans le contrôleur, les paramètres query se lisent avec `$this->app->request()->query`; les champs POST ou JSON avec `$this->app->request()->data`. Validez les valeurs avant de les utiliser.
+## Configuration et dossiers
 
-Pour rediriger depuis une méthode de contrôleur :
-
-```php
-$this->app->redirect('/books');
-return;
-```
-
-Le statut par défaut est 303. Un autre statut peut être donné, par exemple `$this->app->redirect('/nouvelle-url', 301)`.
-
-## Configuration et base de données
-
-`app/config/env.php` charge `.env` sans dépendance externe. Les variables déjà fournies par le système ont priorité. `.env` n'est pas versionné.
-
-Configuration SQLite par défaut :
-
-```dotenv
-DB_DRIVER=sqlite
-DB_PATH=var/library.db
-```
-
-Les chemins relatifs partent de la racine du projet. `var/` contient la base et les journaux; tout son contenu est ignoré par Git.
-
-Pour MySQL, configurez `.env` :
-
-```dotenv
-DB_DRIVER=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_NAME=library
-DB_USER=root
-DB_PASSWORD=mot-de-passe-local
-```
-
-La base MySQL doit déjà exister. Réglez `APP_DEBUG=false` en production. Le PDO configuré dans `app/config/services.php` est accessible depuis les contrôleurs avec `$this->app->get('db')`; utilisez des requêtes préparées pour les données utilisateur.
-
-`var/library.db` est fourni vide. Aucune table n'est créée automatiquement. `database/migrate.php` vérifie seulement la connexion :
-
-```sh
-php database/migrate.php
-```
-
-Les futurs scripts de schéma pourront être ajoutés dans `database/` sous la forme `schema.*.sql`.
-
-## Répertoires
+SQLite utilise `var/library.db`; aucun utilisateur n’est créé automatiquement. Le PDO est accessible par `$this->app->get('db')`. Les scripts SQL de ce premier besoin ciblent SQLite.
 
 ```text
-public/                 Seul dossier exposé
-app/config/             Bootstrap, env, services, erreurs, routes
-app/Controller/         Contrôleurs MVC
-app/Middleware/         Middleware
-app/Service/            Services applicatifs
-app/Repository/         Accès aux données
-app/Dto/                Objets de transfert
-app/Exception/          Exceptions métier
-app/views/              Vues PHP
-database/               Migrations et futurs schémas SQL
-var/                    SQLite et journaux locaux, hors Git
-tests/                  Tests
+public/                 Seul dossier exposé, assets et entrée HTTP
+app/config/             Bootstrap, environnement, services, erreurs, routes
+app/Controller/         Contrôleurs MVC dont AuthController
+app/Middleware/         AuthMiddleware (vérification JWT/session et rôles)
+app/Service/            Services JWT et e-mail
+app/views/              Pages d’authentification et vues
+sql/                    Migrations SQL datées
+database/migrate.php    Application des migrations
+var/                    Base, journaux et liens locaux, hors Git
+tests/                  Tests (php tests/auth_test.php)
 ```

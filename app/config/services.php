@@ -19,6 +19,7 @@ try {
         }
 
         $pdo = new PDO('sqlite:' . $path);
+        $pdo->exec('PRAGMA foreign_keys = ON');
     } elseif ($config['driver'] === 'mysql') {
         $dsn = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',

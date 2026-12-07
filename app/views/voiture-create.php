@@ -14,38 +14,76 @@
 
     <form method="post" action="/voitures/create"
           onsubmit="this.querySelector('button[type=submit]').disabled=true; this.querySelector('[data-chargement]').hidden=false">
-        <?php
-        $champs = [
-            'couleur' => ['label' => 'Couleur', 'type' => 'text'],
-            'prix' => ['label' => 'Prix', 'type' => 'number'],
-            'kilometrage' => ['label' => 'Kilométrage', 'type' => 'number'],
-        ];
-        ?>
+        <div>
+            <label for="couleur">Couleur</label>
+            <input
+                id="couleur"
+                name="couleur"
+                type="text"
+                value="<?= htmlspecialchars($values['couleur'] ?? '') ?>"
+                required
+            >
+            <?php if (isset($errors['couleur'])): ?>
+                <small><?= htmlspecialchars($errors['couleur']) ?></small>
+            <?php endif; ?>
+        </div>
 
-        <?php foreach ($champs as $nom => $champ): ?>
-            <div>
-                <label for="<?= $nom ?>"><?= $champ['label'] ?></label>
-                <input
-                    id="<?= $nom ?>"
-                    name="<?= $nom ?>"
-                    type="<?= $champ['type'] ?>"
-                    value="<?= htmlspecialchars($values[$nom] ?? '') ?>"
-                    required
-                >
-                <?php if (isset($errors[$nom])): ?>
-                    <small><?= htmlspecialchars($errors[$nom]) ?></small>
-                <?php endif; ?>
-            </div>
-        <?php endforeach; ?>
+        <div>
+            <label for="prix">Prix</label>
+            <input
+                id="prix"
+                name="prix"
+                type="number"
+                min="0"
+                step="0.01"
+                value="<?= htmlspecialchars($values['prix'] ?? '') ?>"
+                required
+            >
+            <?php if (isset($errors['prix'])): ?>
+                <small><?= htmlspecialchars($errors['prix']) ?></small>
+            <?php endif; ?>
+        </div>
+
+        <div>
+            <label for="stock">Stock</label>
+            <input
+                id="stock"
+                name="stock"
+                type="number"
+                min="0"
+                step="1"
+                value="<?= htmlspecialchars($values['stock'] ?? '1') ?>"
+                required
+            >
+            <?php if (isset($errors['stock'])): ?>
+                <small><?= htmlspecialchars($errors['stock']) ?></small>
+            <?php endif; ?>
+        </div>
+
+        <div>
+            <label for="kilometrage">Kilométrage</label>
+            <input
+                id="kilometrage"
+                name="kilometrage"
+                type="number"
+                min="0"
+                step="1"
+                value="<?= htmlspecialchars($values['kilometrage'] ?? '0') ?>"
+                required
+            >
+            <?php if (isset($errors['kilometrage'])): ?>
+                <small><?= htmlspecialchars($errors['kilometrage']) ?></small>
+            <?php endif; ?>
+        </div>
 
         <div>
             <label for="modele_id">Modèle</label>
             <select id="modele_id" name="modele_id" required>
                 <option value="">Choisir</option>
                 <?php foreach ($modeles as $modele): ?>
-                    <option value="<?= $modele['id'] ?>"
-                        <?= ($values['modele_id'] ?? '') == $modele['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($modele['nom']) ?>
+                    <option value="<?= (int) $modele['id'] ?>"
+                        <?= (string) ($values['modele_id'] ?? '') === (string) $modele['id'] ? 'selected' : '' ?>>
+                        <?= htmlspecialchars(($modele['marque_nom'] ?? '') !== '' ? $modele['marque_nom'] . ' ' . $modele['nom'] : $modele['nom']) ?>
                     </option>
                 <?php endforeach; ?>
             </select>

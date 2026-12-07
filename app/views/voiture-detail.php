@@ -4,7 +4,11 @@
 <body>
     <h1>Voiture #<?= (int) $voiture['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
-    <p><a href="/voitures">← Retour vers la liste</a></p>
+    <p>
+        <a href="/voitures">← Retour vers la liste</a> |
+        <a href="/voitures/<?= (int) $voiture['id'] ?>/edit">Modifier</a> |
+        <a href="/historique">Historique global des actions</a>
+    </p>
     <form method="post" action="/voitures/<?= (int) $voiture['id'] ?>/supprimer"
           onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
         <button type="submit">Supprimer</button>
@@ -15,6 +19,7 @@
         <dt>État</dt><dd><?= htmlspecialchars($voiture['etat']) ?></dd>
         <dt>Couleur</dt><dd><?= htmlspecialchars($voiture['couleur']) ?></dd>
         <dt>Prix</dt><dd><?= htmlspecialchars((string) $voiture['prix']) ?></dd>
+        <dt>Stock</dt><dd><?= (int) $voiture['stock'] ?></dd>
         <dt>Kilométrage</dt><dd><?= (int) $voiture['kilometrage'] ?></dd>
     </dl>
 
@@ -41,19 +46,32 @@
     <?php else: ?>
         <ul>
             <?php foreach ($voiture['historique_prix'] as $evenement): ?>
-                <li><?= htmlspecialchars((string) $evenement['prix']) ?> jusqu'a : <?= htmlspecialchars((string) $evenement['createdAt']) ?></li>
+                <li><?= htmlspecialchars((string) $evenement['prix']) ?> (enregistré le <?= htmlspecialchars((string) $evenement['createdAt']) ?>)</li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
 
     <h2>Journal des actions</h2>
+    <?php
+    $libellesActions = [
+        'creation' => 'Création',
+        'modification' => 'Modification',
+        'suppression_logique' => 'Mise à la corbeille',
+        'restauration' => 'Restauration',
+        'suppression_definitive' => 'Suppression définitive',
+    ];
+    ?>
     <?php if (!$journal): ?>
         <p>Aucune action enregistrée.</p>
     <?php else: ?>
         <ul>
             <?php foreach ($journal as $action): ?>
                 <li>
+                    <strong><?= htmlspecialchars($libellesActions[$action['action']] ?? $action['action']) ?></strong> :
                     <?= htmlspecialchars($action['details']) ?>
+                    <?php if (!empty($action['auteur'])): ?>
+                        — par <?= htmlspecialchars((string) $action['auteur']) ?>
+                    <?php endif; ?>
                     (<?= htmlspecialchars($action['cree_le']) ?>)
                 </li>
             <?php endforeach; ?>

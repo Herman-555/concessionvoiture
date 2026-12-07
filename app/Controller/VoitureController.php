@@ -9,14 +9,25 @@ use flight\Engine;
 
 final class VoitureController
 {
+    private const ROLES_LECTURE = ['membre', 'responsable financier', 'gestionnaire', 'directeur'];
+    private const ROLES_HISTORIQUE = ['responsable financier', 'gestionnaire', 'directeur'];
+    private const ROLES_ECRITURE = ['gestionnaire', 'directeur'];
+
     public function __construct(private Engine $app) {}
 
     public function liste(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_LECTURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         $modele = $this->modele();
         $requete = $this->app->request()->query;
         $page = max(1, (int) ($requete['page'] ?? 1));
         $limite = max(1, (int) ($requete['limit'] ?? 10));
+        $tri = (string) ($requete['tri'] ?? 'id');
+        $ordre = strtoupper((string) ($requete['ordre'] ?? 'ASC')) === 'DESC' ? 'DESC' : 'ASC';
         $filtres = [
             'recherche' => trim((string) ($requete['recherche'] ?? '')),
             'modele_id' => $requete['modele_id'] ?? '',
@@ -25,8 +36,8 @@ final class VoitureController
         $voitures = $modele->getAllVoituresAvecModeleMarqueCategorie(
             $limite,
             ($page - 1) * $limite,
-            (string) ($requete['tri'] ?? 'id'),
-            (string) ($requete['ordre'] ?? 'ASC'),
+            $tri,
+            $ordre,
             $filtres
         );
         $pages = max(1, (int) ceil(($voitures[0]['total'] ?? 0) / $limite));
@@ -42,15 +53,23 @@ final class VoitureController
             'voitures' => $voitures,
             'page' => $page,
             'limit' => $limite,
+            'tri' => $tri,
+            'ordre' => $ordre,
             'nombrespages' => $pages,
             'filtres' => $filtres,
             'modeles' => $modeles,
             'notification' => $notification,
+            'currentUser' => $currentUser,
         ]);
     }
 
     public function detail(string $id): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_LECTURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         if (!ctype_digit($id) || (int) $id < 1) {
             $this->app->json(['ok' => false, 'message' => 'Identifiant invalide.'], 404);
             return;
@@ -64,13 +83,19 @@ final class VoitureController
         }
 
         $voiture['historique_prix'] = $modele->obtenirHistoriquePrix((int) $id);
-        $journal = $modele->obtenirJournal((int) $id);
+        $peutVoirHistorique = in_array($currentUser['role'], self::ROLES_HISTORIQUE, true);
+        $journal = $peutVoirHistorique ? $modele->obtenirJournal((int) $id) : [];
         $notification = Flash::prendre();
-        $this->app->render('voiture-detail', compact('voiture', 'journal', 'notification'));
+        $this->app->render('voiture-detail', compact('voiture', 'journal', 'notification', 'currentUser'));
     }
 
     public function formulaireModification(string $id, array $valeurs = [], array $erreurs = []): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         if (!ctype_digit($id) || (int) $id < 1) {
             Flash::definir('Voiture introuvable.', 'erreur');
             $this->app->redirect('/voitures');
@@ -108,11 +133,17 @@ final class VoitureController
             'errors' => $erreurs,
             'modeles' => $modele->obtenirModeles(),
             'notification' => $notification,
+            'currentUser' => $currentUser,
         ]);
     }
 
     public function modifier(string $id): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         if (!ctype_digit($id) || (int) $id < 1) {
             Flash::definir('Voiture introuvable.', 'erreur');
             $this->app->redirect('/voitures');
@@ -156,10 +187,7 @@ final class VoitureController
         }
 
         try {
-            $utilisateur = $this->app->get('authMiddleware')->utilisateurConnecte();
-            $auteur = $utilisateur !== null
-                ? $utilisateur['nom'] . ' (' . $utilisateur['role'] . ')'
-                : null;
+            $auteur = $currentUser['nom'] . ' (' . $currentUser['role'] . ')';
 
             $modifiee = $voitureModel->modifier((int) $id, [
                 'modele_id' => (int) $valeurs['modele_id'],
@@ -168,7 +196,7 @@ final class VoitureController
                 'stock' => (int) $valeurs['stock'],
                 'kilometrage' => (int) $valeurs['kilometrage'],
                 'etat' => $valeurs['etat'],
-            ], $utilisateur['id'] ?? null, $auteur);
+            ], $currentUser['id'], $auteur);
 
             if (!$modifiee) {
                 Flash::definir('Voiture introuvable ou déjà supprimée.', 'erreur');
@@ -188,6 +216,11 @@ final class VoitureController
 
     public function historique(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_HISTORIQUE);
+        if ($currentUser === null) {
+            return;
+        }
+
         $requete = $this->app->request()->query;
         $page = max(1, (int) ($requete['page'] ?? 1));
         $limite = 20;
@@ -201,7 +234,7 @@ final class VoitureController
         $nombrePages = max(1, (int) ceil(($actions[0]['total'] ?? 0) / $limite));
         $notification = Flash::prendre();
 
-        $this->app->render('historique-actions', compact('actions', 'page', 'nombrePages', 'action', 'notification'));
+        $this->app->render('historique-actions', compact('actions', 'page', 'nombrePages', 'action', 'notification', 'currentUser'));
     }
 
     private function modele(): Voiture

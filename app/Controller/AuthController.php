@@ -130,7 +130,11 @@ final class AuthController
     {
         $this->auth->deconnecter($this->middleware->extraireJeton());
         $this->ecrireCookie('', time() - 3600);
-        $this->app->json(['ok' => true, 'message' => 'Déconnexion réussie.', 'redirect' => '/login']);
+        if ($this->middleware->estRequeteJson()) {
+            $this->app->json(['ok' => true, 'message' => 'Déconnexion réussie.', 'redirect' => '/login']);
+            return;
+        }
+        $this->app->redirect('/login');
     }
 
     private function ecrireCookie(string $valeur, int $expiration): void

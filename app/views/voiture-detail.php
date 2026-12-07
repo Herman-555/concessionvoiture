@@ -1,18 +1,30 @@
+<?php
+$role = (string) ($currentUser['role'] ?? '');
+$peutModifierVoiture = in_array($role, ['gestionnaire', 'directeur'], true);
+$peutVoirHistorique = in_array($role, ['responsable financier', 'gestionnaire', 'directeur'], true);
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head><meta charset="UTF-8"><title>Détail voiture</title></head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Voiture #<?= (int) $voiture['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>
-        <a href="/voitures">← Retour vers la liste</a> |
-        <a href="/voitures/<?= (int) $voiture['id'] ?>/edit">Modifier</a> |
-        <a href="/historique">Historique global des actions</a>
+        <a href="/voitures">← Retour vers la liste</a>
+        <?php if ($peutModifierVoiture): ?>
+            | <a href="/voitures/<?= (int) $voiture['id'] ?>/edit">Modifier</a>
+        <?php endif; ?>
+        <?php if ($peutVoirHistorique): ?>
+            | <a href="/historique">Historique global des actions</a>
+        <?php endif; ?>
     </p>
-    <form method="post" action="/voitures/<?= (int) $voiture['id'] ?>/supprimer"
-          onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
-        <button type="submit">Supprimer</button>
-    </form>
+    <?php if ($peutModifierVoiture): ?>
+        <form method="post" action="/voitures/<?= (int) $voiture['id'] ?>/supprimer"
+              onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
+            <button type="submit">Supprimer</button>
+        </form>
+    <?php endif; ?>
 
     <h2>Informations principales</h2>
     <dl>
@@ -51,31 +63,33 @@
         </ul>
     <?php endif; ?>
 
-    <h2>Journal des actions</h2>
-    <?php
-    $libellesActions = [
-        'creation' => 'Création',
-        'modification' => 'Modification',
-        'suppression_logique' => 'Mise à la corbeille',
-        'restauration' => 'Restauration',
-        'suppression_definitive' => 'Suppression définitive',
-    ];
-    ?>
-    <?php if (!$journal): ?>
-        <p>Aucune action enregistrée.</p>
-    <?php else: ?>
-        <ul>
-            <?php foreach ($journal as $action): ?>
-                <li>
-                    <strong><?= htmlspecialchars($libellesActions[$action['action']] ?? $action['action']) ?></strong> :
-                    <?= htmlspecialchars($action['details']) ?>
-                    <?php if (!empty($action['auteur'])): ?>
-                        — par <?= htmlspecialchars((string) $action['auteur']) ?>
-                    <?php endif; ?>
-                    (<?= htmlspecialchars($action['cree_le']) ?>)
-                </li>
-            <?php endforeach; ?>
-        </ul>
+    <?php if ($peutVoirHistorique): ?>
+        <h2>Journal des actions</h2>
+        <?php
+        $libellesActions = [
+            'creation' => 'Création',
+            'modification' => 'Modification',
+            'suppression_logique' => 'Mise à la corbeille',
+            'restauration' => 'Restauration',
+            'suppression_definitive' => 'Suppression définitive',
+        ];
+        ?>
+        <?php if (!$journal): ?>
+            <p>Aucune action enregistrée.</p>
+        <?php else: ?>
+            <ul>
+                <?php foreach ($journal as $action): ?>
+                    <li>
+                        <strong><?= htmlspecialchars($libellesActions[$action['action']] ?? $action['action']) ?></strong> :
+                        <?= htmlspecialchars($action['details']) ?>
+                        <?php if (!empty($action['auteur'])): ?>
+                            — par <?= htmlspecialchars((string) $action['auteur']) ?>
+                        <?php endif; ?>
+                        (<?= htmlspecialchars($action['cree_le']) ?>)
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     <?php endif; ?>
 </body>
 </html>

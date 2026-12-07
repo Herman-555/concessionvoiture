@@ -12,9 +12,10 @@ use App\Controller\VoitureCreationController;
 use App\Controller\CorbeilleController;
 use App\Controller\ModeleController;
 use App\Controller\MarqueController;
+use App\Controller\UtilisateurController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
-Flight::route('GET /', [HomeController::class, 'index']);
+Flight::route('GET /', [AuthController::class, 'loginForm']);
 Flight::route('GET /health/db', [HealthController::class, 'database']);
 Flight::route('GET /hello/@name', [HelloController::class, 'show']);
 Flight::route('GET /example/search', [ExampleController::class, 'search']);
@@ -47,5 +48,12 @@ Flight::route('GET /modeles/create', [ModeleController::class, 'formulaireInform
 Flight::route('POST /modeles/create/specifications', [ModeleController::class, 'validerInformations']);
 Flight::route('POST /modeles/create/enregistrer', [ModeleController::class, 'enregistrerAvecSpecifications']);
 Flight::route('GET /voitures/@id', [VoitureController::class, 'detail']);
+Flight::route('GET /utilisateurs', [UtilisateurController::class, 'liste']);
+Flight::route('GET /utilisateurs/create', [UtilisateurController::class, 'formulaireCreation']);
+Flight::route('POST /utilisateurs/create', [UtilisateurController::class, 'creer']);
+Flight::route('GET /utilisateurs/@id/edit', [UtilisateurController::class, 'formulaireModification']);
+Flight::route('POST /utilisateurs/@id/edit', [UtilisateurController::class, 'modifier']);
+Flight::route('POST /utilisateurs/@id/supprimer', [UtilisateurController::class, 'supprimer']);
+Flight::route('GET /utilisateurs/@id', [UtilisateurController::class, 'detail']);
 
 Flight::map('notFound', [new ErrorController(Flight::app()), 'notFound']);

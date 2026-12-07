@@ -5,6 +5,7 @@
     <title>Créer une marque</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Créer une marque</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 

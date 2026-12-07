@@ -1,3 +1,20 @@
+<?php
+$role = (string) ($currentUser['role'] ?? '');
+$peutModifierVoiture = in_array($role, ['gestionnaire', 'directeur'], true);
+$peutVoirHistorique = in_array($role, ['responsable financier', 'gestionnaire', 'directeur'], true);
+
+$queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $filtres): string {
+    $params = array_merge([
+        'limit' => $limit,
+        'tri' => $tri,
+        'ordre' => $ordre,
+        'recherche' => $filtres['recherche'] ?? '',
+        'modele_id' => $filtres['modele_id'] ?? '',
+        'etat' => $filtres['etat'] ?? '',
+    ], $extra);
+    return '/voitures?' . http_build_query(array_filter($params, static fn ($v) => $v !== '' && $v !== null));
+};
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,30 +23,41 @@
     <title>Liste des voitures</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Liste des voitures</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
-    <p>
-        <a href="/voitures/create">Créer une voiture</a> |
-        <a href="/corbeille">Ouvrir la corbeille</a> |
-        <a href="/historique">Historique des actions</a>
-    </p>
-    <form id="filtres" method="get">
+    <?php if ($peutModifierVoiture || $peutVoirHistorique): ?>
+        <p>
+            <?php if ($peutModifierVoiture): ?>
+                <a href="/voitures/create">Créer une voiture</a>
+                | <a href="/corbeille">Ouvrir la corbeille</a>
+            <?php endif; ?>
+            <?php if ($peutVoirHistorique): ?>
+                <?= $peutModifierVoiture ? ' | ' : '' ?><a href="/historique">Historique des actions</a>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
+    <form id="filtres" method="get" action="/voitures">
+        <input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>">
+        <input type="hidden" name="ordre" value="<?= htmlspecialchars($ordre) ?>">
+        <input type="hidden" name="limit" value="<?= (int) $limit ?>">
         <input name="recherche" placeholder="Rechercher..." value="<?= htmlspecialchars($filtres['recherche']) ?>">
         <select name="modele_id"><option value="">Tous les modèles</option><?php foreach ($modeles as $modele): ?><option value="<?= (int) $modele['id'] ?>" <?= (string) $filtres['modele_id'] === (string) $modele['id'] ? 'selected' : '' ?>><?= htmlspecialchars($modele['nom']) ?></option><?php endforeach; ?></select>
         <select name="etat"><option value="">Tous les états</option><option value="neuf" <?= $filtres['etat'] === 'neuf' ? 'selected' : '' ?>>Neuf</option><option value="occasion" <?= $filtres['etat'] === 'occasion' ? 'selected' : '' ?>>Occasion</option></select>
+        <noscript><button type="submit">Filtrer</button></noscript>
     </form>
     <p id="chargement-recherche" role="status" aria-live="polite" hidden>Recherche en cours…</p>
     <p id="erreur-recherche" role="alert" hidden>Erreur : la recherche a échoué. Réessayez.</p>
     <table>
         <thead>
             <tr>
-                <th>ID<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=id&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=id&ordre=DESC&table=voiture">↓</a></th>
-                <th>Modèle<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=modele_nom&ordre=ASC&table=modele">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=modele_nom&ordre=DESC&table=modele">↓</a></th>
-                <th>Marque<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=marque_nom&ordre=ASC&table=marque">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=marque_nom&ordre=DESC&table=marque">↓</a></th>
-                <th>Catégorie<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=categorie_nom&ordre=ASC&table=categorie">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=categorie_nom&ordre=DESC&table=categorie">↓</a></th>
-                <th>Couleur<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=couleur&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=couleur&ordre=DESC&table=voiture">↓</a></th>
-                <th>Prix<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=prix&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=prix&ordre=DESC&table=voiture">↓</a></th>
-                <th>Stock<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=stock&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=stock&ordre=DESC&table=voiture">↓</a></th>
+                <th>ID<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'id', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'id', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Modèle<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'modele_nom', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'modele_nom', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Marque<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'marque_nom', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'marque_nom', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Catégorie<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'categorie_nom', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'categorie_nom', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Couleur<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'couleur', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'couleur', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Prix<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'prix', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'prix', 'ordre' => 'DESC'])) ?>">↓</a></th>
+                <th>Stock<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'stock', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'stock', 'ordre' => 'DESC'])) ?>">↓</a></th>
                 <th>État</th>
                 <th>Actions</th>
             </tr>
@@ -47,14 +75,16 @@
                     <td><?= (int) $voiture['stock'] ?></td>
                     <td><?= htmlspecialchars($voiture['etat']) ?></td>
                     <td>
-                        <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>">Détail</a> |
-                        <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>/edit">Modifier</a> |
-                        <form method="post"
-                              action="/voitures/<?= (int) $voiture['voiture_id'] ?>/supprimer"
-                              style="display:inline"
-                              onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
-                            <button type="submit">Supprimer</button>
-                        </form>
+                        <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>">Détail</a>
+                        <?php if ($peutModifierVoiture): ?>
+                            | <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>/edit">Modifier</a>
+                            | <form method="post"
+                                    action="/voitures/<?= (int) $voiture['voiture_id'] ?>/supprimer"
+                                    style="display:inline"
+                                    onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
+                                <button type="submit">Supprimer</button>
+                            </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -62,14 +92,14 @@
     </table>
     <p>Page <?= $page ?> sur <?= $nombrespages ?></p>
     <?php if ($page > 1): ?>
-        <a href="/voitures?page=<?= $page - 1 ?>&limit=<?= $limit ?>">Précédent</a>
+        <a href="<?= htmlspecialchars($queryBase(['page' => $page - 1])) ?>">Précédent</a>
     <?php endif; ?>
     <?php if ($page < $nombrespages): ?>
-        <a href="/voitures?page=<?= $page + 1 ?>&limit=<?= $limit ?>">Suivant</a>
+        <a href="<?= htmlspecialchars($queryBase(['page' => $page + 1])) ?>">Suivant</a>
     <?php endif; ?>
     <?php for ($i = 1; $i <= $nombrespages; $i++): ?>
         <?php if ($i == 1 || $i == $nombrespages || ($i >= $page - 2 && $i <= $page + 2)): ?>
-            <a href="/voitures?page=<?= $i ?>&limit=<?= $limit ?>"><?= $i ?></a>
+            <a href="<?= htmlspecialchars($queryBase(['page' => $i])) ?>"><?= $i ?></a>
         <?php endif; ?>
     <?php endfor; ?>
     <script>

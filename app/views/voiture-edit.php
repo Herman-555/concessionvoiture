@@ -5,6 +5,7 @@
     <title>Modifier la voiture #<?= (int) $voiture['id'] ?></title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Modifier la voiture #<?= (int) $voiture['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 

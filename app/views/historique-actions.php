@@ -5,11 +5,14 @@
     <title>Historique des actions</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Historique des actions sur les voitures</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>
-        <a href="/voitures">Liste des voitures</a> |
-        <a href="/corbeille">Ouvrir la corbeille</a>
+        <a href="/voitures">Liste des voitures</a>
+        <?php if (in_array((string) ($currentUser['role'] ?? ''), ['gestionnaire', 'directeur'], true)): ?>
+            | <a href="/corbeille">Ouvrir la corbeille</a>
+        <?php endif; ?>
     </p>
 
     <?php

@@ -15,6 +15,11 @@ final class MarqueController
 
     public function formulaireCreation(array $valeurs = [], array $erreurs = []): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+
         $valeurs += [
             'nom' => '',
             'pays_origine' => '',
@@ -25,11 +30,16 @@ final class MarqueController
             : ($erreurs === []
                 ? Flash::prendre()
                 : ['type' => 'erreur', 'message' => 'Corrigez les champs indiqués puis réessayez.']);
-        $this->app->render('marque-create', compact('valeurs', 'erreurs', 'notification'));
+        $this->app->render('marque-create', compact('valeurs', 'erreurs', 'notification', 'currentUser'));
     }
 
     public function enregistrer(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+
         $valeurs = $this->lireChamps();
         $erreurs = [];
 

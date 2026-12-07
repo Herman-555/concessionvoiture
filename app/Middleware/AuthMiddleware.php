@@ -32,7 +32,12 @@ final class AuthMiddleware
     /** @return array{id:int,nom:string,email:string,role:string}|null */
     public function utilisateurConnecte(): ?array
     {
-        return $this->authService->utilisateurConnecte($this->extraireJeton());
+        $user = $this->authService->utilisateurConnecte($this->extraireJeton());
+        if ($user !== null) {
+            $this->app->view()->set('currentUser', $user);
+        }
+
+        return $user;
     }
 
     /** @return array{id:int,nom:string,email:string,role:string}|null */
@@ -43,7 +48,7 @@ final class AuthMiddleware
             return $user;
         }
 
-        if ($rediriger) {
+        if ($rediriger && !$this->estRequeteJson()) {
             $this->app->redirect('/login');
             return null;
         }
@@ -55,16 +60,34 @@ final class AuthMiddleware
     /** @return array{id:int,nom:string,email:string,role:string}|null */
     public function exigerRole(string ...$roles): ?array
     {
-        $user = $this->exigerConnexion(false);
+        $estJson = $this->estRequeteJson();
+        $user = $this->exigerConnexion(!$estJson);
         if ($user === null) {
             return null;
         }
 
         if (!in_array($user['role'], $roles, true)) {
-            $this->app->json(['ok' => false, 'message' => 'Accès refusé.'], 403);
+            if ($estJson) {
+                $this->app->json(['ok' => false, 'message' => 'Accès refusé.'], 403);
+                return null;
+            }
+
+            $this->app->response()->status(403);
+            $this->app->render('errors/403', ['currentUser' => $user]);
             return null;
         }
 
         return $user;
+    }
+
+    public function estRequeteJson(): bool
+    {
+        $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
+        $requestedWith = strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
+        $ajaxQuery = (string) ($this->app->request()->query['ajax'] ?? '');
+
+        return str_contains($accept, 'application/json')
+            || $requestedWith === 'xmlhttprequest'
+            || $ajaxQuery === '1';
     }
 }

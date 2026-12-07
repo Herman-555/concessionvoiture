@@ -15,6 +15,11 @@ final class ModeleController
 
     public function formulaireInformations(array $valeurs = [], array $erreurs = []): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+
         $valeurs += [
             'nom' => '',
             'annee_sortie' => (string) date('Y'),
@@ -31,12 +36,17 @@ final class ModeleController
 
         $this->app->render(
             'modele-create',
-            compact('valeurs', 'erreurs', 'marques', 'categories', 'notification')
+            compact('valeurs', 'erreurs', 'marques', 'categories', 'notification', 'currentUser')
         );
     }
 
     public function validerInformations(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+
         $valeurs = $this->lireChamps();
         $erreurs = $this->validerChampsPrincipaux($valeurs);
 
@@ -58,6 +68,11 @@ final class ModeleController
 
     public function enregistrerAvecSpecifications(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+
         $valeurs = $this->lireChamps();
         if (isset($valeurs['retour'])) {
             $this->formulaireInformations($valeurs);

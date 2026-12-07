@@ -5,6 +5,7 @@
     <title>Nouvelle voiture</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Créer une voiture</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>

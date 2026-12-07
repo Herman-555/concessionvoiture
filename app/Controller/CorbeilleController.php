@@ -9,16 +9,23 @@ use flight\Engine;
 
 final class CorbeilleController
 {
+    private const ROLES_ECRITURE = ['gestionnaire', 'directeur'];
+
     public function __construct(private Engine $app) {}
 
     public function afficher(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         $page = max(1, (int) ($this->app->request()->query['page'] ?? 1));
         $voiture = $this->modele();
         $voitures = $voiture->obtenirCorbeille(20, ($page - 1) * 20);
         $nombrePages = max(1, (int) ceil(($voitures[0]['total'] ?? 0) / 20));
         $notification = Flash::prendre();
-        $this->app->render('corbeille-voitures', compact('voitures', 'page', 'nombrePages', 'notification'));
+        $this->app->render('corbeille-voitures', compact('voitures', 'page', 'nombrePages', 'notification', 'currentUser'));
     }
 
     public function supprimer(string $id): void
@@ -53,8 +60,12 @@ final class CorbeilleController
 
     private function agir(string $id, string $methode, string $succes, string $echec): void
     {
-        $accept = (string) ($_SERVER['HTTP_ACCEPT'] ?? '');
-        $estJson = str_contains($accept, 'application/json');
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
+        $estJson = $this->app->get('authMiddleware')->estRequeteJson();
 
         if (!ctype_digit($id) || (int) $id < 1) {
             if ($estJson) {
@@ -67,11 +78,8 @@ final class CorbeilleController
         }
 
         try {
-            $utilisateur = $this->app->get('authMiddleware')->utilisateurConnecte();
-            $userId = $utilisateur['id'] ?? null;
-            $auteur = $utilisateur !== null
-                ? $utilisateur['nom'] . ' (' . $utilisateur['role'] . ')'
-                : null;
+            $userId = $currentUser['id'];
+            $auteur = $currentUser['nom'] . ' (' . $currentUser['role'] . ')';
 
             if (!$this->modele()->$methode((int) $id, $userId, $auteur)) {
                 if ($estJson) {

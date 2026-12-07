@@ -5,6 +5,7 @@
     <title>Créer un modèle</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Créer un modèle</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 

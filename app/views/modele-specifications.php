@@ -5,6 +5,7 @@
     <title>Spécifications moteur</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Créer un modèle — étape 2 sur 2</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>

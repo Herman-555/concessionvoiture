@@ -9,10 +9,17 @@ use flight\Engine;
 
 final class VoitureCreationController
 {
+    private const ROLES_ECRITURE = ['gestionnaire', 'directeur'];
+
     public function __construct(private Engine $app) {}
 
     public function formulaire(array $valeurs = [], array $erreurs = []): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         $notification = isset($erreurs['_global'])
             ? ['type' => 'erreur', 'message' => $erreurs['_global']]
             : ($erreurs ? ['type' => 'erreur', 'message' => 'Corrigez les champs indiqués puis réessayez.'] : Flash::prendre());
@@ -22,11 +29,17 @@ final class VoitureCreationController
             'errors' => $erreurs,
             'modeles' => (new Voiture($this->app))->obtenirModeles(),
             'notification' => $notification,
+            'currentUser' => $currentUser,
         ]);
     }
 
     public function enregistrer(): void
     {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        if ($currentUser === null) {
+            return;
+        }
+
         $donnees = $this->app->request()->data->getData();
         $valeurs = array_map(static fn ($valeur): string => trim((string) $valeur), array_filter($donnees, 'is_scalar'));
         $erreurs = [];
@@ -64,10 +77,7 @@ final class VoitureCreationController
         }
 
         try {
-            $utilisateur = $this->app->get('authMiddleware')->utilisateurConnecte();
-            $auteur = $utilisateur !== null
-                ? $utilisateur['nom'] . ' (' . $utilisateur['role'] . ')'
-                : null;
+            $auteur = $currentUser['nom'] . ' (' . $currentUser['role'] . ')';
 
             $id = $voitureModel->creer([
                 'modele_id' => (int) $valeurs['modele_id'],
@@ -76,7 +86,7 @@ final class VoitureCreationController
                 'stock' => (int) $valeurs['stock'],
                 'kilometrage' => (int) $valeurs['kilometrage'],
                 'etat' => $valeurs['etat'],
-            ], $utilisateur['id'] ?? null, $auteur);
+            ], $currentUser['id'], $auteur);
 
             Flash::definir('La voiture a été créée.');
             $this->app->redirect('/voitures/' . $id);

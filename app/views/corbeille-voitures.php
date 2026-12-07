@@ -5,6 +5,7 @@
     <title>Corbeille des voitures</title>
 </head>
 <body>
+    <?php require __DIR__ . '/_nav.php'; ?>
     <h1>Corbeille des voitures</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>

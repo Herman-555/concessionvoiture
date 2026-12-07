@@ -119,7 +119,7 @@ final class AuthService
         $session = $this->creerSession((int) $user['id']);
         return [
             'status' => 200,
-            'body' => ['ok' => true, 'message' => 'Connexion réussie.', 'redirect' => '/account'],
+            'body' => ['ok' => true, 'message' => 'Connexion réussie.', 'redirect' => '/voitures'],
             'session' => $session,
         ];
     }

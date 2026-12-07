@@ -1,18 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Liste des voitures</title>
 </head>
 <body>
     <h1>Liste des voitures</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
-    <p><a href="/voitures/create">Créer une voiture</a></p>
-    <p><a href="/corbeille">Ouvrir la corbeille</a></p>
+    <p>
+        <a href="/voitures/create">Créer une voiture</a> |
+        <a href="/corbeille">Ouvrir la corbeille</a> |
+        <a href="/historique">Historique des actions</a>
+    </p>
     <form id="filtres" method="get">
         <input name="recherche" placeholder="Rechercher..." value="<?= htmlspecialchars($filtres['recherche']) ?>">
-        <select name="modele_id"><option value="">Tous les modèles</option><?php foreach ($modeles as $modele): ?><option value="<?= $modele['id'] ?>" <?= (string) $filtres['modele_id'] === (string) $modele['id'] ? 'selected' : '' ?>><?= htmlspecialchars($modele['nom']) ?></option><?php endforeach; ?></select>
+        <select name="modele_id"><option value="">Tous les modèles</option><?php foreach ($modeles as $modele): ?><option value="<?= (int) $modele['id'] ?>" <?= (string) $filtres['modele_id'] === (string) $modele['id'] ? 'selected' : '' ?>><?= htmlspecialchars($modele['nom']) ?></option><?php endforeach; ?></select>
         <select name="etat"><option value="">Tous les états</option><option value="neuf" <?= $filtres['etat'] === 'neuf' ? 'selected' : '' ?>>Neuf</option><option value="occasion" <?= $filtres['etat'] === 'occasion' ? 'selected' : '' ?>>Occasion</option></select>
     </form>
     <p id="chargement-recherche" role="status" aria-live="polite" hidden>Recherche en cours…</p>
@@ -26,18 +29,33 @@
                 <th>Catégorie<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=categorie_nom&ordre=ASC&table=categorie">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=categorie_nom&ordre=DESC&table=categorie">↓</a></th>
                 <th>Couleur<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=couleur&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=couleur&ordre=DESC&table=voiture">↓</a></th>
                 <th>Prix<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=prix&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=prix&ordre=DESC&table=voiture">↓</a></th>
+                <th>Stock<a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=stock&ordre=ASC&table=voiture">↑</a><a href="/voitures?page=<?= $page ?>&limit=<?= $limit ?>&tri=stock&ordre=DESC&table=voiture">↓</a></th>
+                <th>État</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
-            <?php if (!$voitures): ?><tr><td colspan="6" role="status">Aucune voiture trouvée.</td></tr><?php endif; ?>
+            <?php if (!$voitures): ?><tr><td colspan="9" role="status">Aucune voiture trouvée.</td></tr><?php endif; ?>
             <?php foreach ($voitures as $voiture): ?>
                 <tr>
-                    <td><a href="/voitures/<?= (int) $voiture['voiture_id'] ?>"><?= htmlspecialchars($voiture['voiture_id']) ?></a></td>
+                    <td><a href="/voitures/<?= (int) $voiture['voiture_id'] ?>"><?= htmlspecialchars((string) $voiture['voiture_id']) ?></a></td>
                     <td><?= htmlspecialchars($voiture['modele_nom']) ?></td>
                     <td><?= htmlspecialchars($voiture['marque_nom']) ?></td>
                     <td><?= htmlspecialchars($voiture['categorie_nom']) ?></td>
                     <td><?= htmlspecialchars($voiture['couleur']) ?></td>
-                    <td><?= htmlspecialchars($voiture['prix']) ?></td>
+                    <td><?= htmlspecialchars((string) $voiture['prix']) ?></td>
+                    <td><?= (int) $voiture['stock'] ?></td>
+                    <td><?= htmlspecialchars($voiture['etat']) ?></td>
+                    <td>
+                        <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>">Détail</a> |
+                        <a href="/voitures/<?= (int) $voiture['voiture_id'] ?>/edit">Modifier</a> |
+                        <form method="post"
+                              action="/voitures/<?= (int) $voiture['voiture_id'] ?>/supprimer"
+                              style="display:inline"
+                              onsubmit="return confirm('Déplacer cette voiture dans la corbeille ?')">
+                            <button type="submit">Supprimer</button>
+                        </form>
+                    </td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

@@ -12,7 +12,6 @@ use App\Model\Marque;
 use flight\Engine;
 use App\Model\Categorie;
 
-
 class CommandeController
 {
     public function __construct(private Engine $app)
@@ -61,6 +60,44 @@ class CommandeController
             'voitures' => (new Voiture($this->app))->getAllVoitures(),
         ]);
         
+    }
+
+    public function mesCommandes(): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
+        if ($currentUser === null) {
+            return;
+        }
+
+        $commande = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
+        $this->app->render('mes-commandes', [
+            'currentUser' => $currentUser,
+            'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id']),
+        ]);
+    }
+
+    public function detailCommande(string $id): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
+        if ($currentUser === null) {
+            return;
+        }
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->app->notFound();
+            return;
+        }
+
+        $commande = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
+        $details = $commande->obtenirDetailsPourUtilisateur((int) $id, (int) $currentUser['id']);
+        if ($details === null) {
+            $this->app->notFound();
+            return;
+        }
+
+        $this->app->render('commande-detail', [
+            'currentUser' => $currentUser,
+            'commande' => $details,
+        ]);
     }
 }
 

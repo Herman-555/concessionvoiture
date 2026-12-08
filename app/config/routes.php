@@ -60,5 +60,7 @@ Flight::route('POST /utilisateurs/@id/supprimer', [UtilisateurController::class,
 Flight::route('GET /utilisateurs/@id', [UtilisateurController::class, 'detail']);
 Flight::route('GET /create-commande', [CommandeController::class, 'pageCreation']);
 Flight::route('POST /create-commande', [CommandeController::class, 'createCommande']);
+Flight::route('GET /mes-commandes', [CommandeController::class, 'mesCommandes']);
+Flight::route('GET /mes-commandes/@id', [CommandeController::class, 'detailCommande']);
 
 Flight::map('notFound', [new ErrorController(Flight::app()), 'notFound']);

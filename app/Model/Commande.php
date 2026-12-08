@@ -31,6 +31,58 @@ class Commande {
     public function getStatut() {
         return $this->statut;
     }
+
+    public function obtenirPourUtilisateur(int $userId): array
+    {
+        $requete = $this->app->get('db')->prepare(
+            'SELECT c.id, c.date_commande, c.statut
+             FROM commande c
+             WHERE c.user_id = :user_id
+             ORDER BY c.date_commande DESC, c.id DESC'
+        );
+        $requete->execute(['user_id' => $userId]);
+
+        return $requete->fetchAll();
+    }
+
+    public function obtenirDetailsPourUtilisateur(int $commandeId, int $userId): ?array
+    {
+        $requete = $this->app->get('db')->prepare(
+            'SELECT c.id, c.date_commande, c.statut,
+                    lc.id AS ligne_id, lc.quantite, lc.prix_unitaire,
+                    v.id AS voiture_id, v.couleur
+             FROM commande c
+             LEFT JOIN ligne_commande lc ON lc.commande_id = c.id
+             LEFT JOIN voiture v ON v.id = lc.voiture_id
+             WHERE c.id = :commande_id AND c.user_id = :user_id
+             ORDER BY lc.id ASC'
+        );
+        $requete->execute(['commande_id' => $commandeId, 'user_id' => $userId]);
+        $resultats = $requete->fetchAll();
+        if ($resultats === []) {
+            return null;
+        }
+
+        $commande = [
+            'id' => (int) $resultats[0]['id'],
+            'date_commande' => $resultats[0]['date_commande'],
+            'statut' => $resultats[0]['statut'],
+            'lignes' => [],
+        ];
+        foreach ($resultats as $ligne) {
+            if ($ligne['ligne_id'] !== null) {
+                $commande['lignes'][] = [
+                    'voiture_id' => (int) $ligne['voiture_id'],
+                    'couleur' => $ligne['couleur'],
+                    'quantite' => (int) $ligne['quantite'],
+                    'prix_unitaire' => (float) $ligne['prix_unitaire'],
+                ];
+            }
+        }
+
+        return $commande;
+    }
+
     public function setStatut($statut) {
         $this->statut = $statut;
     }

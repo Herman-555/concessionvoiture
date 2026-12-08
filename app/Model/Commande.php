@@ -34,7 +34,7 @@ class Commande {
         return $this->statut;
     }
 
-    public function obtenirPourUtilisateur(int $userId, string $tri = 'date_commande', string $ordre = 'DESC'): array
+    public function obtenirPourUtilisateur(int $userId, string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
     {
         $colonnesTri = [
             'id' => 'c.id',
@@ -43,13 +43,15 @@ class Commande {
         ];
         $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
         $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
+        [$where, $parametres] = $this->construireFiltres($filtres, false);
+        $parametres['user_id'] = $userId;
         $requete = $this->app->get('db')->prepare(
             'SELECT c.id, c.date_commande, c.statut
              FROM commande c
-             WHERE c.user_id = :user_id
+             WHERE c.user_id = :user_id ' . $where . '
              ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         );
-        $requete->execute(['user_id' => $userId]);
+        $requete->execute($parametres);
 
         return $requete->fetchAll();
     }
@@ -127,7 +129,7 @@ class Commande {
         }
     }
 
-    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC'): array
+    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
     {
         $colonnesTri = [
             'id' => 'c.id',
@@ -138,13 +140,52 @@ class Commande {
         $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
         $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
 
-        return $this->app->get('db')->query(
+        [$where, $parametres] = $this->construireFiltres($filtres, true);
+        $requete = $this->app->get('db')->prepare(
             'SELECT c.id, c.date_commande, c.statut, c.user_id,
                     u.nom AS client_nom, u.email AS client_email
              FROM commande c
              JOIN users u ON u.id = c.user_id
+             WHERE 1 = 1 ' . $where . '
              ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
-        )->fetchAll();
+        );
+        $requete->execute($parametres);
+        return $requete->fetchAll();
+    }
+
+    public function obtenirCategories(): array
+    {
+        return $this->app->get('db')->query('SELECT id, nom FROM categorie ORDER BY nom')->fetchAll();
+    }
+
+    /** @return array{0:string,1:array<string,mixed>} */
+    private function construireFiltres(array $filtres, bool $avecClient): array
+    {
+        $conditions = [];
+        $parametres = [];
+        $recherche = trim((string) ($filtres['recherche'] ?? ''));
+        if ($recherche !== '') {
+            $champs = $avecClient ? 'u.nom LIKE :recherche OR u.email LIKE :recherche' : '1 = 0';
+            $conditions[] = '(' . $champs . ' OR c.statut LIKE :recherche_statut OR c.date_commande LIKE :recherche_date)';
+            $parametres['recherche'] = '%' . $recherche . '%';
+            $parametres['recherche_statut'] = '%' . $recherche . '%';
+            $parametres['recherche_date'] = '%' . $recherche . '%';
+        }
+        if (($filtres['statut'] ?? '') !== '') {
+            $conditions[] = 'c.statut = :statut';
+            $parametres['statut'] = (string) $filtres['statut'];
+        }
+        foreach (['date_min' => '>=', 'date_max' => '<='] as $nom => $operateur) {
+            if (($filtres[$nom] ?? '') !== '') {
+                $conditions[] = 'c.date_commande ' . $operateur . ' :' . $nom;
+                $parametres[$nom] = (string) $filtres[$nom];
+            }
+        }
+        if (($filtres['categorie_id'] ?? '') !== '') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM ligne_commande lc JOIN voiture v ON v.id = lc.voiture_id JOIN modele mo ON mo.id = v.modele_id WHERE lc.commande_id = c.id AND mo.categorie_id = :categorie_id)';
+            $parametres['categorie_id'] = (int) $filtres['categorie_id'];
+        }
+        return [$conditions === [] ? '' : ' AND ' . implode(' AND ', $conditions), $parametres];
     }
 
     public function changerStatut(int $commandeId, string $statut): bool

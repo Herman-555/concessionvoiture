@@ -44,7 +44,15 @@ class CommandeController
         if($currentUser == null){
             return;
         }
-        $lignesCommandes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes'] ?? []);
+        $erreurs = $this->validerDonneesCommande($valeurs);
+        if ($erreurs !== []) {
+            $this->app->render('commande-create', [
+                'currentUser' => $currentUser, 'voitures' => (new Voiture($this->app))->getAllVoitures(),
+                'erreurs' => $erreurs, 'valeurs' => $valeurs, 'notification' => ['type' => 'erreur', 'message' => 'Corrigez les champs indiqués.'],
+            ]);
+            return;
+        }
+        $lignesCommandes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes']);
         $commande = new Commande($valeurs['date_commande'], (int) $currentUser['id'], 'draft', $lignesCommandes, $this->app);
         $commande->insertCommandes();
         Flash::definir('Commande créée avec succès.');
@@ -71,10 +79,12 @@ class CommandeController
         }
 
         [$tri, $ordre] = $this->lireTri(['id', 'date_commande', 'statut'], 'date_commande');
+        $filtres = $this->lireFiltres();
         $commande = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
         $this->app->render('mes-commandes', [
             'currentUser' => $currentUser,
-            'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id'], $tri, $ordre),
+            'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id'], $tri, $ordre, $filtres),
+            'categories' => $commande->obtenirCategories(), 'filtres' => $filtres,
             'tri' => $tri,
             'ordre' => $ordre,
             'notification' => Flash::prendre(),
@@ -127,7 +137,12 @@ class CommandeController
         $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
         if ($currentUser === null || !ctype_digit($id) || (int) $id < 1) { $this->app->notFound(); return; }
         $valeurs = $this->lireChamps();
-        $lignes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes'] ?? []);
+        $erreurs = $this->validerDonneesCommande($valeurs);
+        if ($erreurs !== []) {
+            $this->app->render('commande-edit', ['currentUser' => $currentUser, 'commande' => ['id' => (int) $id, 'date_commande' => $valeurs['date_commande'] ?? '', 'lignes' => $valeurs['lignes_commandes'] ?? []], 'voitures' => (new Voiture($this->app))->getAllVoitures(), 'erreurs' => $erreurs]);
+            return;
+        }
+        $lignes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes']);
         $modele = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
         if (!$modele->modifierPourUtilisateur((int) $id, (int) $currentUser['id'], (string) $valeurs['date_commande'], $lignes)) {
             $this->app->notFound(); return;
@@ -141,10 +156,12 @@ class CommandeController
         $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
         if ($currentUser === null) { return; }
         [$tri, $ordre] = $this->lireTri(['id', 'client', 'date_commande', 'statut'], 'date_commande');
+        $filtres = $this->lireFiltres();
         $modele = new Commande(null, 0, '', [], $this->app);
         $this->app->render('gestion-commandes', [
             'currentUser' => $currentUser,
-            'commandes' => $modele->obtenirToutes($tri, $ordre),
+            'commandes' => $modele->obtenirToutes($tri, $ordre, $filtres),
+            'categories' => $modele->obtenirCategories(), 'filtres' => $filtres,
             'tri' => $tri,
             'ordre' => $ordre,
             'notification' => Flash::prendre(),
@@ -179,6 +196,35 @@ class CommandeController
         $ordre = strtoupper((string) ($requete['ordre'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
 
         return [$tri, $ordre];
+    }
+
+    private function lireFiltres(): array
+    {
+        $requete = $this->app->request()->query;
+        $statuts = ['draft', 'validated', 'cancelled'];
+        return [
+            'recherche' => trim((string) ($requete['recherche'] ?? '')),
+            'statut' => in_array(($requete['statut'] ?? ''), $statuts, true) ? (string) $requete['statut'] : '',
+            'date_min' => (string) ($requete['date_min'] ?? ''), 'date_max' => (string) ($requete['date_max'] ?? ''),
+            'categorie_id' => ctype_digit((string) ($requete['categorie_id'] ?? '')) ? (string) $requete['categorie_id'] : '',
+        ];
+    }
+
+    private function validerDonneesCommande(array $valeurs): array
+    {
+        $erreurs = [];
+        $date = (string) ($valeurs['date_commande'] ?? '');
+        $dateValide = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($dateValide === false || $dateValide->format('Y-m-d') !== $date) $erreurs['date_commande'] = 'Saisissez une date valide.';
+        $lignes = $valeurs['lignes_commandes'] ?? [];
+        if (!is_array($lignes) || $lignes === []) { $erreurs['lignes_commandes'] = 'Ajoutez au moins un article.'; return $erreurs; }
+        foreach ($lignes as $index => $ligne) {
+            if (!is_array($ligne)) { $erreurs['lignes_commandes'] = 'Les articles sont invalides.'; break; }
+            if (!filter_var($ligne['voiture_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) $erreurs["ligne_{$index}_voiture"] = 'Choisissez une voiture valide.';
+            if (!filter_var($ligne['quantite'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) $erreurs["ligne_{$index}_quantite"] = 'La quantité doit être un entier supérieur à zéro.';
+            if (!is_numeric($ligne['prix_unitaire'] ?? null) || (float) $ligne['prix_unitaire'] < 0) $erreurs["ligne_{$index}_prix"] = 'Le prix doit être positif ou nul.';
+        }
+        return $erreurs;
     }
 }
 

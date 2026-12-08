@@ -3,7 +3,12 @@
 <?php require __DIR__ . '/_notification.php'; ?>
 <h1>Toutes les commandes</h1>
 <?php if (empty($commandes)): ?><p>Aucune commande.</p><?php else: ?>
-<table border="1" cellpadding="6"><thead><tr><th>#</th><th>Client</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+<?php $ordreSuivant = $ordre === 'ASC' ? 'DESC' : 'ASC'; ?>
+<table border="1" cellpadding="6"><thead><tr>
+<th><a href="/gestion-commandes?tri=id&amp;ordre=<?= $tri === 'id' ? $ordreSuivant : 'ASC' ?>">#</a></th>
+<th><a href="/gestion-commandes?tri=client&amp;ordre=<?= $tri === 'client' ? $ordreSuivant : 'ASC' ?>">Client</a></th>
+<th><a href="/gestion-commandes?tri=date_commande&amp;ordre=<?= $tri === 'date_commande' ? $ordreSuivant : 'ASC' ?>">Date</a></th>
+<th><a href="/gestion-commandes?tri=statut&amp;ordre=<?= $tri === 'statut' ? $ordreSuivant : 'ASC' ?>">Statut</a></th><th>Actions</th></tr></thead><tbody>
 <?php foreach ($commandes as $commande): ?><tr>
 <td><?= (int) $commande['id'] ?></td>
 <td><?= htmlspecialchars((string) $commande['client_nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> (<?= htmlspecialchars((string) $commande['client_email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)</td>

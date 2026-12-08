@@ -70,10 +70,13 @@ class CommandeController
             return;
         }
 
+        [$tri, $ordre] = $this->lireTri(['id', 'date_commande', 'statut'], 'date_commande');
         $commande = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
         $this->app->render('mes-commandes', [
             'currentUser' => $currentUser,
-            'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id']),
+            'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id'], $tri, $ordre),
+            'tri' => $tri,
+            'ordre' => $ordre,
             'notification' => Flash::prendre(),
         ]);
     }
@@ -137,10 +140,13 @@ class CommandeController
     {
         $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
         if ($currentUser === null) { return; }
+        [$tri, $ordre] = $this->lireTri(['id', 'client', 'date_commande', 'statut'], 'date_commande');
         $modele = new Commande(null, 0, '', [], $this->app);
         $this->app->render('gestion-commandes', [
             'currentUser' => $currentUser,
-            'commandes' => $modele->obtenirToutes(),
+            'commandes' => $modele->obtenirToutes($tri, $ordre),
+            'tri' => $tri,
+            'ordre' => $ordre,
             'notification' => Flash::prendre(),
         ]);
     }
@@ -161,6 +167,19 @@ class CommandeController
 
     public function validerCommande(string $id): void { $this->changerStatut($id, 'validated'); }
     public function annulerCommande(string $id): void { $this->changerStatut($id, 'cancelled'); }
+
+    /** @param list<string> $colonnes */
+    private function lireTri(array $colonnes, string $defaut): array
+    {
+        $requete = $this->app->request()->query;
+        $tri = (string) ($requete['tri'] ?? $defaut);
+        if (!in_array($tri, $colonnes, true)) {
+            $tri = $defaut;
+        }
+        $ordre = strtoupper((string) ($requete['ordre'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+
+        return [$tri, $ordre];
+    }
 }
 
 ?>

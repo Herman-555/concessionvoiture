@@ -13,9 +13,10 @@
     <table border="1" cellpadding="6">
         <thead>
             <tr>
-                <th>Commande</th>
-                <th>Date</th>
-                <th>Statut</th>
+                <?php $ordreSuivant = $ordre === 'ASC' ? 'DESC' : 'ASC'; ?>
+                <th><a href="/mes-commandes?tri=id&amp;ordre=<?= $tri === 'id' ? $ordreSuivant : 'ASC' ?>">Commande</a></th>
+                <th><a href="/mes-commandes?tri=date_commande&amp;ordre=<?= $tri === 'date_commande' ? $ordreSuivant : 'ASC' ?>">Date</a></th>
+                <th><a href="/mes-commandes?tri=statut&amp;ordre=<?= $tri === 'statut' ? $ordreSuivant : 'ASC' ?>">Statut</a></th>
                 <th>Actions</th>
             </tr>
         </thead>

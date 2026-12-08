@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 namespace App\Model;
 use flight\Engine;
 class Commande {
@@ -32,13 +34,20 @@ class Commande {
         return $this->statut;
     }
 
-    public function obtenirPourUtilisateur(int $userId): array
+    public function obtenirPourUtilisateur(int $userId, string $tri = 'date_commande', string $ordre = 'DESC'): array
     {
+        $colonnesTri = [
+            'id' => 'c.id',
+            'date_commande' => 'c.date_commande',
+            'statut' => 'c.statut',
+        ];
+        $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
+        $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
         $requete = $this->app->get('db')->prepare(
             'SELECT c.id, c.date_commande, c.statut
              FROM commande c
              WHERE c.user_id = :user_id
-             ORDER BY c.date_commande DESC, c.id DESC'
+             ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         );
         $requete->execute(['user_id' => $userId]);
 
@@ -118,14 +127,23 @@ class Commande {
         }
     }
 
-    public function obtenirToutes(): array
+    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC'): array
     {
+        $colonnesTri = [
+            'id' => 'c.id',
+            'client' => 'u.nom',
+            'date_commande' => 'c.date_commande',
+            'statut' => 'c.statut',
+        ];
+        $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
+        $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
+
         return $this->app->get('db')->query(
             'SELECT c.id, c.date_commande, c.statut, c.user_id,
                     u.nom AS client_nom, u.email AS client_email
              FROM commande c
              JOIN users u ON u.id = c.user_id
-             ORDER BY c.date_commande DESC, c.id DESC'
+             ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         )->fetchAll();
     }
 

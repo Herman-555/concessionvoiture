@@ -3,6 +3,45 @@
 <p>Bonjour <?= htmlspecialchars((string) $user['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.</p>
 <p><?= htmlspecialchars((string) $user['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 <p>Rôle : <?= htmlspecialchars((string) $user['role'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+<section aria-labelledby="profil-titre">
+    <h3 id="profil-titre">Modifier mon profil</h3>
+    <form action="/account/profile" method="post" data-ajax-form>
+        <div class="field">
+            <label for="nom">Nom</label>
+            <input id="nom" name="nom" type="text" maxlength="120" required value="<?= htmlspecialchars((string) $user['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <span data-error-for="nom" aria-live="polite"></span>
+        </div>
+        <div class="field">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" maxlength="254" required value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <span data-error-for="email" aria-live="polite"></span>
+        </div>
+        <button type="submit">Enregistrer le profil</button>
+        <p data-form-message aria-live="polite" role="status"></p>
+    </form>
+</section>
+<section aria-labelledby="mot-de-passe-titre">
+    <h3 id="mot-de-passe-titre">Changer mon mot de passe</h3>
+    <form action="/account/password" method="post" data-ajax-form>
+        <div class="field">
+            <label for="ancien_password">Ancien mot de passe</label>
+            <input id="ancien_password" name="ancien_password" type="password" autocomplete="current-password" required>
+            <span data-error-for="ancien_password" aria-live="polite"></span>
+        </div>
+        <div class="field">
+            <label for="password">Nouveau mot de passe (6 à 128 caractères)</label>
+            <input id="password" name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+            <span data-error-for="password" aria-live="polite"></span>
+        </div>
+        <div class="field">
+            <label for="confirm_password">Confirmer le nouveau mot de passe</label>
+            <input id="confirm_password" name="confirm_password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required>
+            <span data-error-for="confirm_password" aria-live="polite"></span>
+        </div>
+        <button type="submit">Changer le mot de passe</button>
+        <p data-form-message aria-live="polite" role="status"></p>
+    </form>
+</section>
 <nav aria-label="Menu compte">
     <ul>
         <li><a href="/voitures">Liste des voitures</a></li>

@@ -30,6 +30,8 @@ Flight::route('POST /forgot-password', [AuthController::class, 'forgotPassword']
 Flight::route('GET /reset-password', [AuthController::class, 'resetForm']);
 Flight::route('POST /reset-password', [AuthController::class, 'resetPassword']);
 Flight::route('GET /account', [AuthController::class, 'account']);
+Flight::route('POST /account/profile', [AuthController::class, 'updateProfile']);
+Flight::route('POST /account/password', [AuthController::class, 'changePassword']);
 Flight::route('GET /auth/session', [AuthController::class, 'session']);
 Flight::route('POST /logout', [AuthController::class, 'logout']);
 Flight::route('GET /voitures', [VoitureController::class, 'liste']);

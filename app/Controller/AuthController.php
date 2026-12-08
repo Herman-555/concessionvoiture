@@ -117,6 +117,48 @@ final class AuthController
         $this->app->render('auth/account', ['user' => $user]);
     }
 
+    public function updateProfile(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (array_key_exists('role', $data) || array_key_exists('role_id', $data)) {
+            $this->app->json([
+                'ok' => false,
+                'message' => 'Le rôle ne peut pas être modifié depuis le profil.',
+                'errors' => ['role' => 'Ce champ n’est pas accepté.'],
+            ], 422);
+            return;
+        }
+
+        $resultat = $this->auth->modifierProfil(
+            (int) $user['id'],
+            (string) ($data['nom'] ?? ''),
+            (string) ($data['email'] ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function changePassword(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->changerMotDePasse(
+            (int) $user['id'],
+            (string) ($data->ancien_password ?? ''),
+            (string) ($data->password ?? ''),
+            (string) ($data->confirm_password ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
     public function session(): void
     {
         $user = $this->middleware->exigerConnexion(false);

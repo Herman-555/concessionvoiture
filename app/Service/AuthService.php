@@ -280,6 +280,63 @@ final class AuthService
         )->execute(['now' => time(), 'token_hash' => hash('sha256', $token)]);
     }
 
+    /** @return array{status:int,body:array<string,mixed>} */
+    public function modifierProfil(int $userId, string $nom, string $email): array
+    {
+        $nom = trim($nom);
+        $email = $this->normaliserEmail($email);
+        $errors = [];
+        if ($nom === '' || mb_strlen($nom) > 120) {
+            $errors['nom'] = 'Saisissez un nom (120 caractères maximum).';
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
+            $errors['email'] = 'Saisissez une adresse e-mail valide.';
+        } else {
+            $stmt = $this->db->prepare('SELECT 1 FROM users WHERE email = :email AND id != :id');
+            $stmt->execute(['email' => $email, 'id' => $userId]);
+            if ($stmt->fetchColumn() !== false) {
+                $errors['email'] = 'Cette adresse e-mail est déjà utilisée.';
+            }
+        }
+        if ($errors !== []) {
+            return ['status' => 422, 'body' => ['ok' => false, 'message' => 'Vérifiez les champs indiqués.', 'errors' => $errors]];
+        }
+
+        $stmt = $this->db->prepare('UPDATE users SET nom = :nom, email = :email WHERE id = :id');
+        $stmt->execute(['nom' => $nom, 'email' => $email, 'id' => $userId]);
+        if ($stmt->rowCount() === 0) {
+            $exists = $this->db->prepare('SELECT 1 FROM users WHERE id = :id');
+            $exists->execute(['id' => $userId]);
+            if ($exists->fetchColumn() === false) {
+                return ['status' => 404, 'body' => ['ok' => false, 'message' => 'Compte introuvable.']];
+            }
+        }
+
+        return ['status' => 200, 'body' => ['ok' => true, 'message' => 'Votre profil a été modifié.', 'redirect' => '/account']];
+    }
+
+    /** @return array{status:int,body:array<string,mixed>} */
+    public function changerMotDePasse(int $userId, string $ancien, string $nouveau, string $confirmation): array
+    {
+        $errors = $this->validerMotDePasse($nouveau, $confirmation);
+        $stmt = $this->db->prepare('SELECT password FROM users WHERE id = :id');
+        $stmt->execute(['id' => $userId]);
+        $hash = $stmt->fetchColumn();
+        if ($hash === false) {
+            return ['status' => 404, 'body' => ['ok' => false, 'message' => 'Compte introuvable.']];
+        }
+        if ($ancien === '' || !password_verify($ancien, (string) $hash)) {
+            $errors['ancien_password'] = 'L’ancien mot de passe est incorrect.';
+        }
+        if ($errors !== []) {
+            return ['status' => 422, 'body' => ['ok' => false, 'message' => 'Vérifiez les champs indiqués.', 'errors' => $errors]];
+        }
+
+        $this->db->prepare('UPDATE users SET password = :password WHERE id = :id')
+            ->execute(['password' => $this->hasherMotDePasse($nouveau), 'id' => $userId]);
+        return ['status' => 200, 'body' => ['ok' => true, 'message' => 'Votre mot de passe a été modifié.']];
+    }
+
     /** @return array{token:string,expires_at:int} */
     private function creerSession(int $userId): array
     {

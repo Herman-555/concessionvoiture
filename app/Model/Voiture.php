@@ -486,4 +486,14 @@ class Voiture
             ? (string) (int) $valeur
             : rtrim(rtrim(number_format($valeur, 2, '.', ''), '0'), '.');
     }
+    public function getAllVoitures(): array
+    {
+        $stmt = $this->app->get('db')->query(
+            'SELECT v.id, v.couleur, v.prix, v.stock, v.kilometrage, v.etat
+             FROM voiture v
+             WHERE v.supprime_le IS NULL'
+        );
+
+        return $stmt->fetchAll();
+    }
 }

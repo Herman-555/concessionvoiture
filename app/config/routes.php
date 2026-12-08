@@ -13,6 +13,7 @@ use App\Controller\CorbeilleController;
 use App\Controller\ModeleController;
 use App\Controller\MarqueController;
 use App\Controller\UtilisateurController;
+use App\Controller\CommandeController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
 Flight::route('GET /', [AuthController::class, 'loginForm']);
@@ -55,5 +56,7 @@ Flight::route('GET /utilisateurs/@id/edit', [UtilisateurController::class, 'form
 Flight::route('POST /utilisateurs/@id/edit', [UtilisateurController::class, 'modifier']);
 Flight::route('POST /utilisateurs/@id/supprimer', [UtilisateurController::class, 'supprimer']);
 Flight::route('GET /utilisateurs/@id', [UtilisateurController::class, 'detail']);
+Flight::route('GET /create-commande', [CommandeController::class, 'pageCreation']);
+Flight::route('POST /create-commande', [CommandeController::class, 'createCommande']);
 
 Flight::map('notFound', [new ErrorController(Flight::app()), 'notFound']);

@@ -11,19 +11,49 @@ if ($config['database']['driver'] !== 'sqlite') {
     exit(1);
 }
 
+$fresh = in_array('--fresh', $argv ?? [], true);
+$unlinked = true;
+if ($fresh) {
+    $dbPath = $config['database']['path'];
+    $isAbsolute = str_starts_with($dbPath, '/') || preg_match('/^[A-Za-z]:[\\\\\/]/', $dbPath) === 1;
+    if ($dbPath !== ':memory:') {
+        $resolvedPath = $isAbsolute ? $dbPath : PROJECT_ROOT . DIRECTORY_SEPARATOR . $dbPath;
+        foreach ([$resolvedPath, $resolvedPath . '-wal', $resolvedPath . '-shm', $resolvedPath . '-journal'] as $artifact) {
+            if (is_file($artifact) && !@unlink($artifact) && $artifact === $resolvedPath) {
+                $unlinked = false;
+            }
+        }
+    }
+}
+
 Flight::set('config', $config);
 Flight::set('auth.config', $config['auth']);
 $pdo = require PROJECT_ROOT . '/app/config/services.php';
+
+if ($fresh && !$unlinked) {
+    $pdo->exec('PRAGMA foreign_keys = OFF');
+    $tables = $pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($tables as $table) {
+        $pdo->exec('DROP TABLE IF EXISTS "' . str_replace('"', '""', (string) $table) . '"');
+    }
+    $pdo->exec('PRAGMA foreign_keys = ON');
+}
 
 $pdo->exec(
     'CREATE TABLE IF NOT EXISTS migrations_sql (' .
     'fichier TEXT PRIMARY KEY, applique_le TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)'
 );
 
-$files = glob(PROJECT_ROOT . '/sql/*.sql') ?: [];
-sort($files, SORT_STRING);
+$files = [
+    PROJECT_ROOT . '/sql/schema.sql',
+    PROJECT_ROOT . '/sql/seed.sql',
+];
 
 foreach ($files as $file) {
+    if (!is_file($file)) {
+        throw new RuntimeException('Fichier SQL introuvable : ' . basename($file));
+    }
+
     $filename = basename($file);
     $check = $pdo->prepare('SELECT 1 FROM migrations_sql WHERE fichier = :fichier');
     $check->execute(['fichier' => $filename]);

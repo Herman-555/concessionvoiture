@@ -3,6 +3,7 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créer une commande</title></head>
 <body>
 <?php require __DIR__ . '/_nav.php'; ?>
+<?php require __DIR__ . '/_notification.php'; ?>
 <h1>Créer une commande</h1>
 <p>Client : <strong><?= htmlspecialchars((string) ($currentUser['nom'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></p>
 <form method="post" action="/create-commande">

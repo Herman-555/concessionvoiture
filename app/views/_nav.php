@@ -8,6 +8,9 @@ $roleNav = is_array($utilisateurNav) ? (string) ($utilisateurNav['role'] ?? '') 
         <?php if ($roleNav === 'membre'): ?>
             | <a href="/mes-commandes">Mes commandes</a>
         <?php endif; ?>
+        <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
+            | <a href="/gestion-commandes">Gestion des commandes</a>
+        <?php endif; ?>
         <?php if (in_array($roleNav, ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
             | <a href="/historique">Historique des actions</a>
         <?php endif; ?>

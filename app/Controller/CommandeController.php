@@ -47,8 +47,8 @@ class CommandeController
         $lignesCommandes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes'] ?? []);
         $commande = new Commande($valeurs['date_commande'], (int) $currentUser['id'], 'draft', $lignesCommandes, $this->app);
         $commande->insertCommandes();
-        Flash::definir('success', 'Commande créée avec succès.');
-        $this->app->redirect('/create-commande');
+        Flash::definir('Commande créée avec succès.');
+        $this->app->redirect('/mes-commandes');
     }
     public function pageCreation(){
         $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
@@ -58,6 +58,7 @@ class CommandeController
         $this->app->render('commande-create', [
             'currentUser' => $currentUser,
             'voitures' => (new Voiture($this->app))->getAllVoitures(),
+            'notification' => Flash::prendre(),
         ]);
         
     }
@@ -73,6 +74,7 @@ class CommandeController
         $this->app->render('mes-commandes', [
             'currentUser' => $currentUser,
             'commandes' => $commande->obtenirPourUtilisateur((int) $currentUser['id']),
+            'notification' => Flash::prendre(),
         ]);
     }
 
@@ -99,6 +101,66 @@ class CommandeController
             'commande' => $details,
         ]);
     }
+
+    public function pageModification(string $id): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
+        if ($currentUser === null || !ctype_digit($id) || (int) $id < 1) {
+            $this->app->notFound();
+            return;
+        }
+        $modele = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
+        $commande = $modele->obtenirDetailsPourUtilisateur((int) $id, (int) $currentUser['id']);
+        if ($commande === null) { $this->app->notFound(); return; }
+        $this->app->render('commande-edit', [
+            'currentUser' => $currentUser,
+            'commande' => $commande,
+            'voitures' => (new Voiture($this->app))->getAllVoitures(),
+        ]);
+    }
+
+    public function modifierCommande(string $id): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('membre');
+        if ($currentUser === null || !ctype_digit($id) || (int) $id < 1) { $this->app->notFound(); return; }
+        $valeurs = $this->lireChamps();
+        $lignes = LigneCommande::construireLignesCommande($valeurs['lignes_commandes'] ?? []);
+        $modele = new Commande(null, (int) $currentUser['id'], '', [], $this->app);
+        if (!$modele->modifierPourUtilisateur((int) $id, (int) $currentUser['id'], (string) $valeurs['date_commande'], $lignes)) {
+            $this->app->notFound(); return;
+        }
+        Flash::definir('Commande modifiée avec succès.');
+        $this->app->redirect('/mes-commandes');
+    }
+
+    public function gestionCommandes(): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) { return; }
+        $modele = new Commande(null, 0, '', [], $this->app);
+        $this->app->render('gestion-commandes', [
+            'currentUser' => $currentUser,
+            'commandes' => $modele->obtenirToutes(),
+            'notification' => Flash::prendre(),
+        ]);
+    }
+
+    public function changerStatut(string $id, string $statut): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null || !ctype_digit($id) || (int) $id < 1) {
+            $this->app->notFound(); return;
+        }
+        $modele = new Commande(null, 0, '', [], $this->app);
+        $ok = $modele->changerStatut((int) $id, $statut);
+        Flash::definir($ok
+            ? ($statut === 'validated' ? 'Commande validée.' : 'Commande annulée.')
+            : 'Commande introuvable ou déjà traitée.', $ok ? 'succes' : 'erreur');
+        $this->app->redirect('/gestion-commandes');
+    }
+
+    public function validerCommande(string $id): void { $this->changerStatut($id, 'validated'); }
+    public function annulerCommande(string $id): void { $this->changerStatut($id, 'cancelled'); }
 }
 
 ?>

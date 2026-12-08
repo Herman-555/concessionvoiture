@@ -3,6 +3,7 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mes commandes</title></head>
 <body>
 <?php require __DIR__ . '/_nav.php'; ?>
+<?php require __DIR__ . '/_notification.php'; ?>
 <h1>Mes commandes</h1>
 <p><a href="/create-commande">Créer une commande</a></p>
 
@@ -15,7 +16,7 @@
                 <th>Commande</th>
                 <th>Date</th>
                 <th>Statut</th>
-                <th>Détails</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -24,7 +25,8 @@
                 <td>#<?= (int) $commande['id'] ?></td>
                 <td><?= htmlspecialchars((string) $commande['date_commande'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                 <td><?= htmlspecialchars((string) $commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-                <td><a href="/mes-commandes/<?= (int) $commande['id'] ?>">Voir les détails</a></td>
+                <td><a href="/mes-commandes/<?= (int) $commande['id'] ?>">Détails</a> |
+                    <a href="/mes-commandes/<?= (int) $commande['id'] ?>/modifier">Modifier</a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>

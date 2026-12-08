@@ -83,6 +83,64 @@ class Commande {
         return $commande;
     }
 
+    public function modifierPourUtilisateur(int $commandeId, int $userId, string $date, array $lignes): bool
+    {
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $exists = $db->prepare('SELECT 1 FROM commande WHERE id = :id AND user_id = :user_id');
+            $exists->execute(['id' => $commandeId, 'user_id' => $userId]);
+            if ($exists->fetchColumn() === false) {
+                $db->rollBack();
+                return false;
+            }
+            $update = $db->prepare('UPDATE commande SET date_commande = :date_commande WHERE id = :id AND user_id = :user_id');
+            $update->execute(['date_commande' => $date, 'id' => $commandeId, 'user_id' => $userId]);
+            $delete = $db->prepare('DELETE FROM ligne_commande WHERE commande_id = :commande_id');
+            $delete->execute(['commande_id' => $commandeId]);
+            $insert = $db->prepare(
+                'INSERT INTO ligne_commande (commande_id, voiture_id, quantite, prix_unitaire)
+                 VALUES (:commande_id, :voiture_id, :quantite, :prix_unitaire)'
+            );
+            foreach ($lignes as $ligne) {
+                $insert->execute([
+                    'commande_id' => $commandeId,
+                    'voiture_id' => $ligne->getVoitureId(),
+                    'quantite' => $ligne->getQuantite(),
+                    'prix_unitaire' => $ligne->getPrixUnitaire(),
+                ]);
+            }
+            $db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function obtenirToutes(): array
+    {
+        return $this->app->get('db')->query(
+            'SELECT c.id, c.date_commande, c.statut, c.user_id,
+                    u.nom AS client_nom, u.email AS client_email
+             FROM commande c
+             JOIN users u ON u.id = c.user_id
+             ORDER BY c.date_commande DESC, c.id DESC'
+        )->fetchAll();
+    }
+
+    public function changerStatut(int $commandeId, string $statut): bool
+    {
+        if (!in_array($statut, ['validated', 'cancelled'], true)) {
+            return false;
+        }
+        $requete = $this->app->get('db')->prepare(
+            "UPDATE commande SET statut = :statut WHERE id = :id AND statut = 'draft'"
+        );
+        $requete->execute(['statut' => $statut, 'id' => $commandeId]);
+        return $requete->rowCount() > 0;
+    }
+
     public function setStatut($statut) {
         $this->statut = $statut;
     }

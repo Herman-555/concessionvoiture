@@ -1,0 +1,129 @@
+-- Schéma SQLite complet de l'application Concession Voiture
+
+CREATE TABLE IF NOT EXISTS roles (
+    id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL UNIQUE CHECK (nom IN ('directeur', 'gestionnaire', 'responsable financier', 'membre'))
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom       TEXT NOT NULL,
+    email     TEXT NOT NULL UNIQUE,
+    password  TEXT NOT NULL,
+    telephone TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE,
+    role_id INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_roles_role
+    ON user_roles(role_id);
+
+CREATE TABLE IF NOT EXISTS reinitialisations_mdp (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    used_at    INTEGER NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_reinit_utilisateur
+    ON reinitialisations_mdp(user_id);
+
+CREATE TABLE IF NOT EXISTS sessions_utilisateur (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    revoked_at INTEGER NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessions_utilisateur
+    ON sessions_utilisateur(user_id);
+
+CREATE TABLE IF NOT EXISTS tentatives_connexion (
+    cle           TEXT PRIMARY KEY,
+    nb_echecs     INTEGER NOT NULL DEFAULT 0,
+    debut_fenetre INTEGER NOT NULL,
+    bloque_jusqua INTEGER NULL
+);
+
+CREATE TABLE IF NOT EXISTS categorie (
+    id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS marque (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom           TEXT NOT NULL,
+    pays_origine  TEXT NOT NULL,
+    date_creation DATE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS modele (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom          TEXT NOT NULL,
+    annee_sortie INTEGER NOT NULL,
+    marque_id    INTEGER NOT NULL,
+    categorie_id INTEGER NOT NULL,
+    FOREIGN KEY (marque_id) REFERENCES marque(id) ON DELETE RESTRICT,
+    FOREIGN KEY (categorie_id) REFERENCES categorie(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS modele_specs_moteur (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    modele_id        INTEGER NOT NULL UNIQUE,
+    carburant        TEXT NOT NULL,
+    cylindree        REAL NOT NULL,
+    puissance_ch     INTEGER NOT NULL,
+    nombre_cylindres INTEGER NULL,
+    transmission     TEXT NULL,
+    FOREIGN KEY (modele_id) REFERENCES modele(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS voiture (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    modele_id   INTEGER NOT NULL,
+    couleur     TEXT NOT NULL,
+    prix        REAL NOT NULL,
+    stock       INTEGER NOT NULL,
+    kilometrage INTEGER NOT NULL,
+    etat        TEXT NOT NULL CHECK (etat IN ('neuf', 'occasion')),
+    supprime_le TEXT NULL,
+    FOREIGN KEY (modele_id) REFERENCES modele(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS voiture_prix_historique (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    voiture_id INTEGER NOT NULL,
+    prix       REAL NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (voiture_id) REFERENCES voiture(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_voiture_prix_historique_voiture
+    ON voiture_prix_historique(voiture_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS journal_actions_voiture (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    voiture_id INTEGER NOT NULL,
+    action     TEXT NOT NULL CHECK (action IN ('creation', 'modification', 'suppression_logique', 'restauration', 'suppression_definitive')),
+    details    TEXT NOT NULL,
+    user_id    INTEGER NULL,
+    auteur     TEXT NULL,
+    cree_le    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_journal_actions_voiture
+    ON journal_actions_voiture(voiture_id, cree_le DESC);
+
+CREATE INDEX IF NOT EXISTS idx_journal_actions_cree_le
+    ON journal_actions_voiture(cree_le DESC, id DESC);

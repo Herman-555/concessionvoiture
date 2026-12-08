@@ -121,7 +121,22 @@ CREATE TABLE IF NOT EXISTS journal_actions_voiture (
     cree_le    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
-
+create table if not exists commande(
+    id integer primary key autoincrement,
+    date_commande date not null,
+    user_id integer not null,
+    statut TEXT NOT NULL CHECK (statut IN ('draft', 'validated', 'delivered', 'cancelled')),
+    foreign key (user_id) references users(id) on delete restrict
+); 
+create table if not exists ligne_commande(
+    id integer primary key autoincrement,
+    commande_id integer not null,
+    voiture_id integer not null,
+    quantite integer not null,
+    prix_unitaire real not null,
+    foreign key (commande_id) references commande(id) on delete cascade,
+    foreign key (voiture_id) references voiture(id) on delete restrict
+);
 CREATE INDEX IF NOT EXISTS idx_journal_actions_voiture
     ON journal_actions_voiture(voiture_id, cree_le DESC);
 

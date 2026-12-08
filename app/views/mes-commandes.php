@@ -5,10 +5,11 @@
 <?php require __DIR__ . '/_nav.php'; ?>
 <?php require __DIR__ . '/_notification.php'; ?>
 <h1>Mes commandes</h1>
+<form id="filtres" method="get"><input name="recherche" placeholder="Rechercher..." value="<?= htmlspecialchars($filtres['recherche']) ?>"><select name="statut"><option value="">Tous les statuts</option><?php foreach (['draft','validated','cancelled'] as $s): ?><option value="<?= $s ?>" <?= $filtres['statut'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><input type="date" name="date_min" value="<?= htmlspecialchars($filtres['date_min']) ?>"><input type="date" name="date_max" value="<?= htmlspecialchars($filtres['date_max']) ?>"><select name="categorie_id"><option value="">Toutes les catégories</option><?php foreach ($categories as $c): ?><option value="<?= (int) $c['id'] ?>" <?= $filtres['categorie_id'] === (string) $c['id'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nom']) ?></option><?php endforeach; ?></select><input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>"><input type="hidden" name="ordre" value="<?= htmlspecialchars($ordre) ?>"><noscript><button>Filtrer</button></noscript></form>
 <p><a href="/create-commande">Créer une commande</a></p>
 
 <?php if (empty($commandes)): ?>
-    <p>Vous n'avez encore aucune commande.</p>
+    <p><?= array_filter($filtres) ? 'Aucune commande ne correspond à vos critères.' : "Vous n'avez encore aucune commande." ?></p>
 <?php else: ?>
     <table border="1" cellpadding="6">
         <thead>
@@ -34,4 +35,4 @@
     </table>
 <?php endif; ?>
 </body>
-</html>
+</html><script>let timer;document.querySelector('#filtres').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(()=>{const p=new URLSearchParams(new FormData(this));history.replaceState({},'',location.pathname+'?'+p);location.reload()},600)});</script>

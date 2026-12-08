@@ -2,7 +2,8 @@
 <html lang="fr"><head><meta charset="UTF-8"><title>Modifier la commande</title></head><body>
 <?php require __DIR__ . '/_nav.php'; ?>
 <h1>Modifier la commande #<?= (int) $commande['id'] ?></h1>
-<form method="post" action="/mes-commandes/<?= (int) $commande['id'] ?>/modifier">
+<form method="post" action="/mes-commandes/<?= (int) $commande['id'] ?>/modifier" onsubmit="this.querySelector('button[type=submit]').disabled=true">
+<?php if (!empty($erreurs)): ?><p role="alert">Corrigez les champs indiqués.</p><?php endif; ?>
 <label>Date de commande <input type="date" name="date_commande" value="<?= htmlspecialchars((string) $commande['date_commande'], ENT_QUOTES, 'UTF-8') ?>" required></label>
 <div id="lignes-commande">
 <?php foreach ($commande['lignes'] as $index => $ligne): ?>

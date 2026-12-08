@@ -2,7 +2,8 @@
 <?php require __DIR__ . '/_nav.php'; ?>
 <?php require __DIR__ . '/_notification.php'; ?>
 <h1>Toutes les commandes</h1>
-<?php if (empty($commandes)): ?><p>Aucune commande.</p><?php else: ?>
+<form id="filtres" method="get"><input name="recherche" placeholder="Rechercher..." value="<?= htmlspecialchars($filtres['recherche']) ?>"><select name="statut"><option value="">Tous les statuts</option><?php foreach (['draft','validated','cancelled'] as $s): ?><option value="<?= $s ?>" <?= $filtres['statut'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><input type="date" name="date_min" value="<?= htmlspecialchars($filtres['date_min']) ?>"><input type="date" name="date_max" value="<?= htmlspecialchars($filtres['date_max']) ?>"><select name="categorie_id"><option value="">Toutes les catégories</option><?php foreach ($categories as $c): ?><option value="<?= (int) $c['id'] ?>" <?= $filtres['categorie_id'] === (string) $c['id'] ? 'selected' : '' ?>><?= htmlspecialchars($c['nom']) ?></option><?php endforeach; ?></select><input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>"><input type="hidden" name="ordre" value="<?= htmlspecialchars($ordre) ?>"><noscript><button>Filtrer</button></noscript></form>
+<?php if (empty($commandes)): ?><p><?= array_filter($filtres) ? 'Aucune commande ne correspond à vos critères.' : 'Aucune commande.' ?></p><?php else: ?>
 <?php $ordreSuivant = $ordre === 'ASC' ? 'DESC' : 'ASC'; ?>
 <table border="1" cellpadding="6"><thead><tr>
 <th><a href="/gestion-commandes?tri=id&amp;ordre=<?= $tri === 'id' ? $ordreSuivant : 'ASC' ?>">#</a></th>
@@ -16,4 +17,4 @@
 <td><?= htmlspecialchars((string) $commande['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
 <td><?php if ($commande['statut'] === 'draft'): ?><form method="post" action="/gestion-commandes/<?= (int) $commande['id'] ?>/valider" style="display:inline"><button>Valider</button></form> <form method="post" action="/gestion-commandes/<?= (int) $commande['id'] ?>/annuler" style="display:inline"><button>Annuler</button></form><?php else: ?>-<?php endif; ?></td>
 </tr><?php endforeach; ?></tbody></table>
-<?php endif; ?></body></html>
+<?php endif; ?></body></html><script>let timer;document.querySelector('#filtres').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(()=>{const p=new URLSearchParams(new FormData(this));history.replaceState({},'',location.pathname+'?'+p);location.reload()},600)});</script>

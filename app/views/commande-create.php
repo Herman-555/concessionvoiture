@@ -6,9 +6,11 @@
 <?php require __DIR__ . '/_notification.php'; ?>
 <h1>Créer une commande</h1>
 <p>Client : <strong><?= htmlspecialchars((string) ($currentUser['nom'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></p>
-<form method="post" action="/create-commande">
+<form method="post" action="/create-commande" onsubmit="this.querySelector('button[type=submit]').disabled=true">
+    <?php if (!empty($erreurs)): ?><p role="alert">Corrigez les champs indiqués.</p><?php endif; ?>
     <div><label for="date_commande">Date de commande</label>
-        <input id="date_commande" name="date_commande" type="date" value="<?= htmlspecialchars((string) ($_POST['date_commande'] ?? date('Y-m-d')), ENT_QUOTES, 'UTF-8') ?>" required>
+        <input id="date_commande" name="date_commande" type="date" value="<?= htmlspecialchars((string) ($valeurs['date_commande'] ?? date('Y-m-d')), ENT_QUOTES, 'UTF-8') ?>" required>
+        <?php if (isset($erreurs['date_commande'])): ?><small role="alert"><?= htmlspecialchars($erreurs['date_commande']) ?></small><?php endif; ?>
     </div>
     <h2>Articles</h2>
     <?php if (!empty($voitures)): $voiture = $voitures[0]; ?>

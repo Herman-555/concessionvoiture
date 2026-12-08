@@ -5,6 +5,12 @@ $roleNav = is_array($utilisateurNav) ? (string) ($utilisateurNav['role'] ?? '') 
 <?php if (is_array($utilisateurNav)): ?>
     <nav aria-label="Menu principal" style="margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #ddd;">
         <a href="/voitures">Voitures</a>
+        <?php if ($roleNav === 'membre'): ?>
+            | <a href="/mes-commandes">Mes commandes</a>
+        <?php endif; ?>
+        <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
+            | <a href="/gestion-commandes">Gestion des commandes</a>
+        <?php endif; ?>
         <?php if (in_array($roleNav, ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
             | <a href="/historique">Historique des actions</a>
         <?php endif; ?>

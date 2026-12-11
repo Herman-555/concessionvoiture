@@ -55,6 +55,7 @@ FROM (
     SELECT 'Connexion echoue' AS nom_action
     UNION ALL SELECT 'Suppression logique'
     UNION ALL SELECT 'Suppression definitive'
+    UNION ALL SELECT 'Restauration'
     UNION ALL SELECT 'changement de role'
 ) AS actions
 WHERE NOT EXISTS (

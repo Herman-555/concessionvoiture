@@ -74,7 +74,7 @@ final class Utilisateur
              FROM users u
              LEFT JOIN user_roles ur ON ur.user_id = u.id
              LEFT JOIN roles r ON r.id = ur.role_id
-             $whereSql
+             " . ($whereSql === '' ? ' WHERE ' : $whereSql . ' AND ') . " u.supprime_le IS NULL
              ORDER BY $triColonne $ordreSql, u.id ASC
              LIMIT :limite OFFSET :offset"
         );
@@ -97,7 +97,7 @@ final class Utilisateur
              FROM users u
              LEFT JOIN user_roles ur ON ur.user_id = u.id
              LEFT JOIN roles r ON r.id = ur.role_id
-             WHERE u.id = :id"
+             WHERE u.id = :id AND u.supprime_le IS NULL"
         );
         $stmt->execute(['id' => $id]);
         $utilisateur = $stmt->fetch();
@@ -246,5 +246,126 @@ final class Utilisateur
         $stmt->execute(['id' => $id]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    public function mettreEnCorbeille(int $id, int $acteurId): bool
+    {
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $lecture = $db->prepare(
+                "SELECT u.nom, COALESCE(r.nom, 'membre') AS role
+                 FROM users u LEFT JOIN user_roles ur ON ur.user_id = u.id
+                 LEFT JOIN roles r ON r.id = ur.role_id
+                 WHERE u.id = :id AND u.supprime_le IS NULL"
+            );
+            $lecture->execute(['id' => $id]);
+            $membre = $lecture->fetch();
+            if (!$membre || $membre['role'] !== 'membre') {
+                $db->rollBack();
+                return false;
+            }
+
+            $db->prepare('UPDATE users SET supprime_le = CURRENT_TIMESTAMP WHERE id = :id')
+                ->execute(['id' => $id]);
+            $db->prepare(
+                'UPDATE commande
+                 SET supprime_le = CURRENT_TIMESTAMP, supprime_avec_membre = 1
+                 WHERE user_id = :id AND supprime_le IS NULL'
+            )->execute(['id' => $id]);
+
+            $details = sprintf('Membre %s (#%d) et ses commandes mis dans la corbeille.', $membre['nom'], $id);
+            (new AuditLog($db))->insertAuditLog('Suppression logique', $details, $acteurId);
+            $db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function listerCorbeille(int $limite, int $decalage): array
+    {
+        $requete = $this->app->get('db')->prepare(
+            "SELECT u.id, u.nom, u.email, u.telephone, u.supprime_le,
+                    GROUP_CONCAT('#' || c.id || ' (' || c.statut || ')', ', ') AS commandes,
+                    COUNT(*) OVER() AS total
+             FROM users u
+             JOIN user_roles ur ON ur.user_id = u.id
+             JOIN roles r ON r.id = ur.role_id AND r.nom = 'membre'
+             LEFT JOIN commande c ON c.user_id = u.id AND c.supprime_avec_membre = 1
+             WHERE u.supprime_le IS NOT NULL
+             GROUP BY u.id
+             ORDER BY u.supprime_le DESC, u.id DESC
+             LIMIT :limite OFFSET :decalage"
+        );
+        $requete->bindValue(':limite', $limite, \PDO::PARAM_INT);
+        $requete->bindValue(':decalage', $decalage, \PDO::PARAM_INT);
+        $requete->execute();
+        return $requete->fetchAll();
+    }
+
+    public function restaurerDepuisCorbeille(int $id, int $acteurId): bool
+    {
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $requete = $db->prepare(
+                "SELECT u.nom FROM users u
+                 JOIN user_roles ur ON ur.user_id = u.id
+                 JOIN roles r ON r.id = ur.role_id AND r.nom = 'membre'
+                 WHERE u.id = :id AND u.supprime_le IS NOT NULL"
+            );
+            $requete->execute(['id' => $id]);
+            $nom = $requete->fetchColumn();
+            if ($nom === false) {
+                $db->rollBack();
+                return false;
+            }
+            $db->prepare('UPDATE users SET supprime_le = NULL WHERE id = :id')->execute(['id' => $id]);
+            $db->prepare(
+                'UPDATE commande SET supprime_le = NULL, supprime_avec_membre = 0
+                 WHERE user_id = :id AND supprime_avec_membre = 1'
+            )->execute(['id' => $id]);
+            (new AuditLog($db))->insertAuditLog(
+                'Restauration',
+                sprintf('Membre %s (#%d) et ses commandes restaurés depuis la corbeille.', $nom, $id),
+                $acteurId
+            );
+            $db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function supprimerDefinitivementDepuisCorbeille(int $id, int $acteurId): bool
+    {
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $requete = $db->prepare(
+                "SELECT u.nom FROM users u
+                 JOIN user_roles ur ON ur.user_id = u.id
+                 JOIN roles r ON r.id = ur.role_id AND r.nom = 'membre'
+                 WHERE u.id = :id AND u.supprime_le IS NOT NULL"
+            );
+            $requete->execute(['id' => $id]);
+            $nom = $requete->fetchColumn();
+            if ($nom === false) {
+                $db->rollBack();
+                return false;
+            }
+            $details = sprintf('Membre %s (#%d) et ses commandes supprimés définitivement.', $nom, $id);
+            (new AuditLog($db))->insertAuditLog('Suppression definitive', $details, $acteurId);
+            $db->prepare('DELETE FROM commande WHERE user_id = :id')->execute(['id' => $id]);
+            $db->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $id]);
+            $db->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $exception;
+        }
     }
 }

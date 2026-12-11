@@ -26,6 +26,7 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
     <main class="container app-main">
 <h1>Liste des utilisateurs</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
+    <p><a href="/corbeille/membres">Corbeille des membres</a></p>
 
     <form id="filtres-utilisateurs" method="get" action="/utilisateurs">
         <input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>">
@@ -71,12 +72,12 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
                     <td>
                         <a href="/utilisateurs/<?= (int) $u['id'] ?>">Détail</a> |
                         <a href="/utilisateurs/<?= (int) $u['id'] ?>/edit">Modifier</a>
-                        <?php if ((int) $u['id'] !== (int) $currentUser['id']): ?>
+                        <?php if ((int) $u['id'] !== (int) $currentUser['id'] && $u['role'] === 'membre'): ?>
                             | <form method="post"
                                     action="/utilisateurs/<?= (int) $u['id'] ?>/supprimer"
                                     style="display:inline"
-                                    onsubmit="return confirm('Supprimer définitivement cet utilisateur ?')">
-                                <button type="submit">Supprimer</button>
+                                    onsubmit="return confirm('Placer ce membre et ses commandes dans la corbeille ?')">
+                                <button type="submit">Placer dans la corbeille</button>
                             </form>
                         <?php endif; ?>
                     </td>

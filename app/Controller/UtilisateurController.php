@@ -258,46 +258,77 @@ final class UtilisateurController
     public function supprimer(string $id): void
     {
         $currentUser = $this->app->get('authMiddleware')->exigerRole('directeur');
-        if ($currentUser === null) {
-            return;
-        }
-
+        if ($currentUser === null) return;
         if (!ctype_digit($id) || (int) $id < 1) {
             Flash::definir('Utilisateur introuvable.', 'erreur');
             $this->app->redirect('/utilisateurs');
             return;
         }
-
         $targetId = (int) $id;
         if ($targetId === (int) $currentUser['id']) {
             Flash::definir('Vous ne pouvez pas supprimer votre propre compte.', 'erreur');
             $this->app->redirect('/utilisateurs');
             return;
         }
-
         $modele = $this->modele();
         $utilisateur = $modele->obtenirParId($targetId);
-        if (!$utilisateur) {
-            Flash::definir('Utilisateur introuvable.', 'erreur');
+        if (!$utilisateur || $utilisateur['role'] !== 'membre') {
+            Flash::definir('Seuls les comptes membres peuvent etre places dans cette corbeille.', 'erreur');
             $this->app->redirect('/utilisateurs');
             return;
         }
-
-        if ($utilisateur['role'] === 'directeur' && $modele->compterDirecteurs() <= 1) {
-            Flash::definir('Impossible de supprimer le dernier directeur.', 'erreur');
-            $this->app->redirect('/utilisateurs');
-            return;
-        }
-
         try {
-            $modele->supprimer($targetId);
-            Flash::definir('L’utilisateur a été supprimé.');
+            $modele->mettreEnCorbeille($targetId, (int) $currentUser['id']);
+            Flash::definir('Le membre et ses commandes ont ete places dans la corbeille.');
         } catch (\Throwable $exception) {
             error_log($exception->getMessage());
-            Flash::definir('L’utilisateur n’a pas pu être supprimé. Réessayez.', 'erreur');
+            Flash::definir('Le membre n a pas pu etre place dans la corbeille. Reessayez.', 'erreur');
         }
-
         $this->app->redirect('/utilisateurs');
+    }
+
+    public function corbeille(): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('directeur');
+        if ($currentUser === null) return;
+        $page = max(1, (int) ($this->app->request()->query['page'] ?? 1));
+        $limite = 20;
+        $membres = $this->modele()->listerCorbeille($limite, ($page - 1) * $limite);
+        $nombrePages = max(1, (int) ceil(($membres[0]['total'] ?? 0) / $limite));
+        $notification = Flash::prendre();
+        $this->app->render('corbeille-membres', compact('membres', 'page', 'nombrePages', 'notification', 'currentUser'));
+    }
+
+    public function restaurer(string $id): void
+    {
+        $this->agirCorbeille($id, 'restaurerDepuisCorbeille', 'Le membre et ses commandes ont ete restaures.', 'Restauration impossible.');
+    }
+
+    public function supprimerDefinitivement(string $id): void
+    {
+        $this->agirCorbeille($id, 'supprimerDefinitivementDepuisCorbeille', 'Le membre et ses commandes ont ete supprimes definitivement.', 'Suppression definitive impossible.');
+    }
+
+    private function agirCorbeille(string $id, string $methode, string $succes, string $echec): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('directeur');
+        if ($currentUser === null) return;
+        if (!ctype_digit($id) || (int) $id < 1) {
+            Flash::definir('Membre introuvable.', 'erreur');
+            $this->app->redirect('/corbeille/membres');
+            return;
+        }
+        try {
+            if (!$this->modele()->$methode((int) $id, (int) $currentUser['id'])) {
+                Flash::definir('Membre introuvable.', 'erreur');
+            } else {
+                Flash::definir($succes);
+            }
+        } catch (\Throwable $exception) {
+            error_log($exception->getMessage());
+            Flash::definir($echec, 'erreur');
+        }
+        $this->app->redirect('/corbeille/membres');
     }
 
     /** @return array<string,string> */

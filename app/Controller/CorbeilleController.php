@@ -54,13 +54,20 @@ final class CorbeilleController
             $id,
             'supprimerDefinitivement',
             'La voiture et son historique de prix ont été supprimés définitivement.',
-            'La suppression définitive a échoué. Réessayez.'
+            'La suppression définitive a échoué. Réessayez.',
+            ['directeur']
         );
     }
 
-    private function agir(string $id, string $methode, string $succes, string $echec): void
+    private function agir(
+        string $id,
+        string $methode,
+        string $succes,
+        string $echec,
+        array $roles = self::ROLES_ECRITURE
+    ): void
     {
-        $currentUser = $this->app->get('authMiddleware')->exigerRole(...self::ROLES_ECRITURE);
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...$roles);
         if ($currentUser === null) {
             return;
         }

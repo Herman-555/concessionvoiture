@@ -155,10 +155,10 @@ CREATE TABLE IF NOT EXISTS HistoriqueCommande (
     commande_id INTEGER NOT NULL,
     statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
     statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
-    user_id INTEGER NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    user_id INTEGER NULL,
+    created_at DATE NOT NULL,
     FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- Migration SQLite à exécuter une seule fois sur une base existante.
@@ -205,17 +205,6 @@ create table AuditLog(
 alter table AuditLog add column id_user integer null;
 alter table AuditLog add column created_at date;
 
-create table HistoriqueCommande(
-    id integer primary key autoincrement,
-    commande_id integer not null,
-    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
-    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
-    user_id integer not null,
-    created_at date not null,
-    foreign key (commande_id) references commande(id) on delete cascade,
-    foreign key (user_id) references users(id) on delete restrict
-);
-
 -- Jetons de vérification d'inscription et de changement d'adresse e-mail.
 CREATE TABLE IF NOT EXISTS email_verifications (
     token_hash TEXT PRIMARY KEY,
@@ -230,3 +219,35 @@ CREATE TABLE IF NOT EXISTS email_verifications (
 
 CREATE INDEX IF NOT EXISTS idx_email_verifications_user
     ON email_verifications(user_id, purpose);
+
+-- Mise en corbeille des membres et des commandes associées.
+ALTER TABLE users ADD COLUMN supprime_le TEXT NULL;
+ALTER TABLE commande ADD COLUMN supprime_le TEXT NULL;
+ALTER TABLE commande ADD COLUMN supprime_avec_membre INTEGER NOT NULL DEFAULT 0 CHECK (supprime_avec_membre IN (0, 1));
+
+-- Conserve l'historique après la suppression définitive d'un membre.
+CREATE TABLE IF NOT EXISTS HistoriqueCommande (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
+    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
+    user_id INTEGER NULL,
+    created_at DATE NOT NULL,
+    FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE TABLE HistoriqueCommande_nouveau (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
+    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
+    user_id INTEGER NULL,
+    created_at DATE NOT NULL,
+    FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+INSERT INTO HistoriqueCommande_nouveau (id, commande_id, statut_precedent, statut_nouveau, user_id, created_at)
+SELECT id, commande_id, statut_precedent, statut_nouveau, user_id, created_at FROM HistoriqueCommande;
+DROP TABLE HistoriqueCommande;
+ALTER TABLE HistoriqueCommande_nouveau RENAME TO HistoriqueCommande;
+

@@ -294,6 +294,7 @@ class Voiture
 
             $details = ($libelle ?? ('Voiture #' . $id)) . ' déplacée dans la corbeille.';
             $this->journaliser($base, $id, 'suppression_logique', $details, $userId, $auteur);
+            (new AuditLog($base))->insertAuditLog('Suppression logique', $details, $userId);
             $base->commit();
             return true;
         } catch (\Throwable $exception) {
@@ -387,6 +388,7 @@ class Voiture
                 $this->formaterNombre((float) $voiture['prix'])
             );
             $this->journaliser($base, $id, 'suppression_definitive', $details, $userId, $auteur);
+            (new AuditLog($base))->insertAuditLog('Suppression definitive', $details, $userId);
 
             $suppression = $base->prepare('DELETE FROM voiture WHERE id = :id');
             $suppression->execute(['id' => $id]);

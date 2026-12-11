@@ -45,3 +45,15 @@ INSERT OR IGNORE INTO voiture_prix_historique (id, voiture_id, prix, created_at)
 
 INSERT OR IGNORE INTO journal_actions_voiture (id, voiture_id, action, details, user_id, auteur) VALUES
     (1, 1, 'creation', 'Voiture #1 (Toyota Camry, Noir) créée (prix : 25000, stock : 10, kilométrage : 0, état : neuf).', 1, 'Directeur Test (directeur)');
+
+INSERT INTO type_action (nom_action)
+SELECT actions.nom_action
+FROM (
+    SELECT 'Connexion echoue' AS nom_action
+    UNION ALL SELECT 'Suppression logique'
+    UNION ALL SELECT 'Suppression definitive'
+    UNION ALL SELECT 'changement de role'
+) AS actions
+WHERE NOT EXISTS (
+    SELECT 1 FROM type_action existing WHERE existing.nom_action = actions.nom_action
+);

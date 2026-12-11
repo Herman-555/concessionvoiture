@@ -6,6 +6,7 @@ namespace App\Service;
 use PDO;
 use PDOException;
 use Throwable;
+use App\Model\AuditLog;
 
 final class AuthService
 {
@@ -105,6 +106,10 @@ final class AuthService
         if (!$user || !password_verify($password, $user['password'])) {
             $this->enregistrerEchec($cleEmail);
             $this->enregistrerEchec($cleIp);
+            (new AuditLog($this->db))->insertAuditLog(
+                'Connexion echoue',
+                sprintf('Échec de connexion pour %s depuis %s.', $email, $ip)
+            );
             return ['status' => 401, 'body' => ['ok' => false, 'message' => 'Adresse e-mail ou mot de passe incorrect.']];
         }
 

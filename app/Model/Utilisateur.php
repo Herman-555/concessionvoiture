@@ -162,12 +162,40 @@ final class Utilisateur
         }
     }
 
-    public function modifier(int $id, string $nom, string $email, string $telephone, int $roleId): bool
+    public function modifier(
+        int $id,
+        string $nom,
+        string $email,
+        string $telephone,
+        int $roleId,
+        ?int $acteurId = null
+    ): bool
     {
         $db = $this->app->get('db');
         $db->beginTransaction();
 
         try {
+            $roleActuel = $db->prepare(
+                "SELECT u.nom, COALESCE(r.nom, 'membre') AS role
+                 FROM users u
+                 LEFT JOIN user_roles ur ON ur.user_id = u.id
+                 LEFT JOIN roles r ON r.id = ur.role_id
+                 WHERE u.id = :id"
+            );
+            $roleActuel->execute(['id' => $id]);
+            $utilisateurActuel = $roleActuel->fetch();
+            if (!$utilisateurActuel) {
+                $db->rollBack();
+                return false;
+            }
+
+            $nouveauRole = $db->prepare('SELECT nom FROM roles WHERE id = :id');
+            $nouveauRole->execute(['id' => $roleId]);
+            $nouveauRoleNom = $nouveauRole->fetchColumn();
+            if ($nouveauRoleNom === false) {
+                throw new \RuntimeException('Le rôle sélectionné est introuvable.');
+            }
+
             $stmt = $db->prepare(
                 'UPDATE users
                  SET nom = :nom,
@@ -182,13 +210,6 @@ final class Utilisateur
                 'id' => $id,
             ]);
 
-            $exists = $db->prepare('SELECT 1 FROM users WHERE id = :id');
-            $exists->execute(['id' => $id]);
-            if ($exists->fetchColumn() === false) {
-                $db->rollBack();
-                return false;
-            }
-
             $db->prepare(
                 'INSERT INTO user_roles (user_id, role_id)
                  VALUES (:user_id, :role_id)
@@ -197,6 +218,17 @@ final class Utilisateur
                 'user_id' => $id,
                 'role_id' => $roleId,
             ]);
+
+            if ($utilisateurActuel['role'] !== $nouveauRoleNom) {
+                $description = sprintf(
+                    'Rôle de %s (#%d) changé de « %s » à « %s ».',
+                    $nom,
+                    $id,
+                    $utilisateurActuel['role'],
+                    $nouveauRoleNom
+                );
+                (new AuditLog($db))->insertAuditLog('changement de role', $description, $acteurId);
+            }
 
             $db->commit();
             return true;

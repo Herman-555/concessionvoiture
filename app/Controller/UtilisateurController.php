@@ -242,7 +242,8 @@ final class UtilisateurController
                 $valeurs['nom'],
                 $email,
                 $valeurs['telephone'],
-                (int) $valeurs['role_id']
+                (int) $valeurs['role_id'],
+                (int) $currentUser['id']
             );
             Flash::definir('L’utilisateur a été modifié.');
             $this->app->redirect('/utilisateurs/' . $targetId);

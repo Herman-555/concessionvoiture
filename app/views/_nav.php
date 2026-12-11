@@ -20,8 +20,10 @@ $estActif = static fn (string $prefixe): bool => $cheminNav === $prefixe || str_
                 <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
                     <a href="/gestion-commandes" <?= $estActif('/gestion-commandes') ? 'aria-current="page"' : '' ?>>Commandes</a>
                 <?php endif; ?>
-                <?php if (in_array($roleNav, ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
+                <?php if (in_array($roleNav, ['responsable financier', 'directeur'], true)): ?>
                     <a href="/tableau-de-bord" <?= $estActif('/tableau-de-bord') ? 'aria-current="page"' : '' ?>>Tableau de bord</a>
+                <?php endif; ?>
+                <?php if (in_array($roleNav, [ 'directeur'], true)): ?>
                     <a href="/historique" <?= $estActif('/historique') ? 'aria-current="page"' : '' ?>>Historique</a>
                 <?php endif; ?>
                 <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>

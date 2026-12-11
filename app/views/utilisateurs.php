@@ -26,7 +26,6 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
     <main class="container app-main">
 <h1>Liste des utilisateurs</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
-    <p><a href="/utilisateurs/create">Créer un utilisateur</a></p>
 
     <form id="filtres-utilisateurs" method="get" action="/utilisateurs">
         <input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>">

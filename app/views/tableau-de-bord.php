@@ -46,6 +46,7 @@
         <?php if ($periodes === []): ?>
             <p>Aucune commande sur cette période.</p>
         <?php else: ?>
+            <?php require __DIR__ . '/_tableau-de-bord-graphiques.php'; ?>
             <div class="table-wrap">
 <table>
                 <thead><tr><th>Période</th><th>Commandes</th><th>En attente</th><th>Chiffre d'affaires</th></tr></thead>

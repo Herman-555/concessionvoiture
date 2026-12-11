@@ -160,15 +160,19 @@
 | Chiffre d'affaires | [x] | 2026-12-11 | ETU 1 |
 | Commandes en attente | [x] | 2026-12-11 | ETU 1 |
 | Choix de la période | [x] | 2026-12-11 | ETU 1 |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
+| Graphique d'évolution adapté à la donnée | [x] | 2026-12-11 | ETU 1 |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :**
+
+| Donnée | Graphique | Explication |
+|---|---|---|
+| Nombre de commandes | Barres (histogramme) | Les barres représentent des quantités discrètes par période et facilitent leur comparaison. |
+| Chiffre d'affaires | Courbe (ligne) | La courbe relie les valeurs pour rendre visibles les tendances, les hausses, les baisses et les variations saisonnières. |
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
--- Current indicators ignore the selected period and exclude future orders.
 SELECT
     COUNT(DISTINCT CASE WHEN c.date_commande <= :date_limite_total THEN c.id END) AS nombre_commandes,
     COUNT(DISTINCT CASE WHEN c.date_commande = :date_du_jour THEN c.id END) AS commandes_du_jour,
@@ -210,15 +214,15 @@ LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
 - [ ] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-…
+Certaines pages ne sont pas encore adaptees pour mobiles, Des UI trop grands.
 
 ---
 
@@ -238,7 +242,7 @@ LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 - [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
 - [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
 - [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
-- [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
+- [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
 **Adresse du dernier commit :** `https://github.com/Herman-555/concessionvoiture/commit/e06fe7372767a7512df43ed819bb2793dbfa79dc` (`dev`, mergé dans `main` via `288676c`)

@@ -138,6 +138,25 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-main section[aria-label^="Indicateurs"] li { padding: .85rem 1rem; border-radius: 9px; background: #f4f6f8; color: var(--muted); }
 .app-main section[aria-label^="Indicateurs"] li strong { display: block; margin-top: .25rem; color: var(--navy); font-size: 1.45rem; font-variant-numeric: tabular-nums; }
 .app-main section[aria-label^="Indicateurs"] + h2 { margin-top: .8rem; }
+.dashboard-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+.dashboard-chart { min-width: 0; padding: 1.05rem 1.15rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
+.chart-heading h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+.chart-heading p, .chart-footnote { margin: .15rem 0 0; color: var(--muted); font-size: .82rem; }
+.chart-key { flex: 0 0 auto; width: 30px; height: 8px; border-radius: 99px; }
+.chart-key-bars { background: var(--navy); }
+.chart-key-line { height: 3px; background: var(--accent); }
+.chart-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-color: #aab7c2 #eef2f5; }
+.chart-scroll:focus-visible { outline: 3px solid rgb(201 130 43 / .5); outline-offset: -2px; }
+.dashboard-svg { display: block; max-width: none; height: auto; }
+.chart-gridline { stroke: #e8edf1; stroke-width: 1; }
+.chart-axis-label, .chart-period-label { fill: var(--muted); font-family: 'Wix Madefor Display', system-ui, sans-serif; font-size: 11px; }
+.chart-bar { fill: var(--navy); }
+.chart-bar:hover { fill: var(--accent); }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-point { fill: #fff; stroke: var(--accent); stroke-width: 3; }
+.chart-point:hover { fill: var(--accent); }
+.chart-footnote { margin-top: .2rem; }
 
 /* Friendly not-found and permission-denied pages */
 .error-main { min-height: calc(100vh - 76px); align-content: center; }

@@ -18,7 +18,7 @@
           onsubmit="this.querySelector('button[type=submit]').disabled=true; this.querySelector('[data-chargement]').hidden=false">
         <div>
             <label for="nom">Nom</label>
-            <input id="nom" name="nom" type="text" maxlength="120" value="<?= htmlspecialchars((string) ($values['nom'] ?? '')) ?>" required>
+            <input id="nom" type="text" maxlength="120" value="<?= htmlspecialchars((string) ($values['nom'] ?? '')) ?>" disabled>
             <?php if (isset($errors['nom'])): ?>
                 <small><?= htmlspecialchars($errors['nom']) ?></small>
             <?php endif; ?>
@@ -26,7 +26,7 @@
 
         <div>
             <label for="email">Adresse e-mail</label>
-            <input id="email" name="email" type="email" maxlength="254" value="<?= htmlspecialchars((string) ($values['email'] ?? '')) ?>" required>
+            <input id="email" type="email" maxlength="254" value="<?= htmlspecialchars((string) ($values['email'] ?? '')) ?>" disabled>
             <?php if (isset($errors['email'])): ?>
                 <small><?= htmlspecialchars($errors['email']) ?></small>
             <?php endif; ?>
@@ -34,7 +34,7 @@
 
         <div>
             <label for="telephone">Téléphone</label>
-            <input id="telephone" name="telephone" type="tel" value="<?= htmlspecialchars((string) ($values['telephone'] ?? '')) ?>" required>
+            <input id="telephone" type="tel" value="<?= htmlspecialchars((string) ($values['telephone'] ?? '')) ?>" disabled>
             <?php if (isset($errors['telephone'])): ?>
                 <small><?= htmlspecialchars($errors['telephone']) ?></small>
             <?php endif; ?>

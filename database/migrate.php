@@ -81,6 +81,25 @@ foreach ($files as $file) {
     }
 }
 
+$historiqueCommandeExiste = $pdo->query(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'HistoriqueCommande'"
+)->fetchColumn();
+if ($historiqueCommandeExiste === false) {
+    $pdo->exec(
+        "CREATE TABLE HistoriqueCommande (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            commande_id INTEGER NOT NULL,
+            statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
+            statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
+            user_id INTEGER NOT NULL,
+            created_at DATE NOT NULL,
+            FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+        )"
+    );
+    fwrite(STDOUT, "Table HistoriqueCommande créée.\n");
+}
+
 $auditColumns = $pdo->query('PRAGMA table_info(AuditLog)')->fetchAll(PDO::FETCH_COLUMN, 1);
 if ($auditColumns !== [] && !in_array('created_at', $auditColumns, true)) {
     $pdo->exec('ALTER TABLE AuditLog ADD COLUMN created_at TEXT');

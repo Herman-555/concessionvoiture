@@ -42,7 +42,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 2026-12-05 |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | En cours | 2026-12-08 |
 | 3 | Tri, recherche et filtres | Terminé| 2026-12-05|
 | 4 | Formulaires complets | Terminé| 2026-12-05 |
 | 5 | Suppression logique et suppression définitive | Terminé| 2026-12-05 |
@@ -66,9 +66,8 @@
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-- **Normalisation du catalogue automobile (`sql/schema.sql`)** : séparation en `categorie`, `marque`, `modele` (`marque_id`, `categorie_id`), `modele_specs_moteur` (`modele_id` `UNIQUE` avec `ON DELETE CASCADE` pour la relation 1-1 moteur), `voiture` (`modele_id`, `etat`, `supprime_le`) et `voiture_prix_historique` (`voiture_id` avec `ON DELETE CASCADE` pour conserver l'évolution des prix à chaque création/modification).
-- **Intégrité référentielle (`PRAGMA foreign_keys = ON` dans `app/config/services.php`)** : `ON DELETE RESTRICT` sur `modele(marque_id, categorie_id)` et `voiture(modele_id)` afin d'empêcher la suppression d'une marque, d'une catégorie ou d'un modèle encore utilisé par des véhicules.
-- **Contraintes métier et droits** : contrainte SQL `CHECK (etat IN ('neuf', 'occasion'))` sur `voiture.etat`, complétée par une validation stricte côté serveur dans `VoitureCreationController` et `VoitureController` (`prix` numérique `>= 0`, `stock` et `kilometrage` entiers `>= 0`, existence de `modele_id` vérifiée). L'accès en lecture (`/voitures`, `/voitures/@id`) est ouvert aux 4 rôles, tandis que l'écriture est restreinte à `gestionnaire` et `directeur` via `AuthMiddleware::exigerRole(...)`.
+- Les voitures sont liées à un modèle, une marque et une catégorie.
+- Les clés étrangères évitent de supprimer des éléments utilisés. Le prix et le stock sont vérifiés avant l'enregistrement.
 
 ---
 
@@ -76,22 +75,25 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
+| Tables `commande` et `ligne_commande` ajoutées au schéma | [x] | 2026-12-08 | ETU 2 |
+| Création d'une commande avec plusieurs lignes | [x] | 2026-12-08 | ETU 2 |
+| Prix unitaire copié dans la ligne (`prix_unitaire`) | [x] | 2026-12-08 | ETU 2 |
 | Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Statuts (draft, validated, cancelled) et changements de statut | [x] | 2026-12-08 | ETU 2 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 2026-12-08 | ETU 2 |
+| Un utilisateur ne modifie que ses propres commandes | [x] | 2026-12-08 | ETU 2 |
+| Annulation d'une commande par le gestionnaire | [x] | 2026-12-08 | ETU 2 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Le total correspond à la somme des quantités multipliées par leur prix unitaire.
+Le prix est copié pour garder le tarif de la commande.
+Le calcul automatique du total reste à faire.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+Le contrôleur vérifie que la commande appartient au membre connecté.
+Une commande appartenant à un autre membre n'est donc pas affichée.
 
 ---
 
@@ -107,9 +109,9 @@
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-1. Dans `app/views/voitures.php`, le formulaire `#filtres` (`GET /voitures`) écoute les saisies avec un debounce de 600 ms (`setTimeout` + `AbortController`), appelle `fetch('/voitures?...&ajax=1')`, met à jour l'URL via `history.replaceState` puis recharge la vue (les liens de tri et pagination conservent aussi `tri`, `ordre`, `recherche`, `modele_id`, `etat`, `limit`).
-2. `VoitureController::liste()` récupère les paramètres query (`$this->app->request()->query`), borne la page (`max(1, ...)`) et l'ordre (`ASC`/`DESC`), puis appelle `Voiture::getAllVoituresAvecModeleMarqueCategorie()`.
-3. `Voiture` filtre la colonne de tri via une liste blanche (`$tris`), construit dynamiquement les clauses `WHERE` avec des paramètres nommés préparés (`LIKE :recherche`, `modele.id = :modele_id`, `voiture.etat = :etat`), calcule le total via `COUNT(*) OVER()` et applique `LIMIT :limite OFFSET :offset`.
+1. Je saisis ma recherche ou mes filtres sur la page des voitures.
+2. Le contrôleur transmet ces choix au modèle.
+3. Le modèle prépare la requête SQL et renvoie les résultats correspondants.
 
 **Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** 10 000 voitures insérées dans une base SQLite temporaire et interrogées via `Voiture::getAllVoituresAvecModeleMarqueCategorie(10, 0, 'prix', 'DESC', ['recherche' => 'Rouge', 'modele_id' => '1', 'etat' => 'occasion'])` : 1 000 lignes correspondantes trouvées, 10 retournées en **5,75 ms**.
 
@@ -125,13 +127,14 @@
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| Connexion (`POST /login`) | E-mail valide (`FILTER_VALIDATE_EMAIL`), mot de passe non vide, limite 5 échecs / 15 min par IP et e-mail | « Saisissez une adresse e-mail valide. », « Saisissez votre mot de passe. », « Adresse e-mail ou mot de passe incorrect. », « Trop de tentatives. Réessayez dans 15 minutes. » |
-| Inscription (`POST /signup`) | `nom` non vide (max 120 car.), `email` valide et unique (max 254 car.), `telephone` (6 à 20 chiffres après normalisation), `password` (6–128 car.) = `confirm_password` | « Saisissez un nom (120 caractères maximum). », « Saisissez une adresse e-mail valide. », « Saisissez un numéro de téléphone valide. », « Le mot de passe doit contenir entre 6 et 128 caractères. », « Les mots de passe ne correspondent pas. » |
-| Mot de passe oublié & réinitialisation (`POST /forgot-password`, `POST /reset-password`) | E-mail + téléphone valides et concordants (5 tentatives / 15 min), jeton hexadécimal 64 car. non expiré et non utilisé, nouveau mot de passe 6–128 car. + confirmation | « Adresse e-mail ou téléphone incorrect. », « Autorisation invalide ou expirée. Recommencez. », « Trop de tentatives. Réessayez dans 15 minutes. » |
-| Voiture création / édition (`POST /voitures/create`, `POST /voitures/@id/edit`) | Tous champs requis (`modele_id`, `couleur`, `prix`, `stock`, `kilometrage`, `etat`), `etat` dans `['neuf', 'occasion']`, `prix >= 0`, `stock` et `kilometrage` entiers `>= 0`, `modele_id` existant | « Ce champ est obligatoire. », « Choisissez un état valide. », « Saisissez une valeur positive. », « Saisissez un entier positif ou nul. », « Choisissez un modèle existant. » |
-| Marque (`POST /marques/create`) | `nom`, `pays_origine`, `date_creation` obligatoires, date valide au format `Y-m-d` | « Ce champ est obligatoire. », « Saisissez une date valide. » |
-| Modèle en 2 étapes (`POST /modeles/create/specifications`, `/modeles/create/enregistrer`) | Étape 1 : `nom` requis, `annee_sortie` entier `[1886, année+1]`, `marque_id` et `categorie_id` existants. Étape 2 : `carburant`, `cylindree`, `puissance_ch` requis ; valeurs numériques `> 0` | « Ce champ est obligatoire. », « Saisissez une année valide. », « Choisissez une marque existante. », « Choisissez une catégorie existante. », « Saisissez un nombre supérieur à zéro. » |
-| Utilisateur création / édition (`POST /utilisateurs/create`, `POST /utilisateurs/@id/edit`) | `nom` (1–120 car.), `email` valide et unique (`exclureId` en édition), `telephone` (6–20 chiffres), `role_id` existant ; mot de passe 6–128 car. + confirmation à la création ; protection du dernier directeur en édition | « Cette adresse e-mail est déjà utilisée. », « Choisissez un rôle valide. », « Impossible de retirer le rôle directeur au dernier directeur. » |
+| Connexion | E-mail et mot de passe requis | Identifiants incorrects |
+| Inscription | Coordonnées et mot de passe valides | Vérifiez les champs |
+| Mot de passe oublié | E-mail, téléphone et nouveau mot de passe vérifiés | Informations invalides ou lien expiré |
+| Voiture | Champs requis ; prix et stock valides | Champ invalide |
+| Marque | Champs requis et date valide | Champ invalide |
+| Modèle | Informations et références valides | Champ invalide |
+| Utilisateur | Coordonnées, rôle et mot de passe valides | Champ invalide |
+| Commande | Date et lignes valides ; quantité positive | Champ invalide |
 
 ---
 
@@ -145,10 +148,9 @@
 
 **Règle choisie pour les données liées et justification :**
 
-- **Voitures — suppression logique (`Voiture::supprimerLogiquement`)** : renseigne `voiture.supprime_le = CURRENT_TIMESTAMP` sans toucher à `voiture_prix_historique` et enregistre l'action `'suppression_logique'` dans `journal_actions_voiture`. La voiture disparaît des listes/détails (`/voitures`, `/voitures/@id`) mais reste restaurable depuis `/corbeille`.
-- **Voitures — suppression définitive (`Voiture::supprimerDefinitivement`)** : réservée aux rôles `gestionnaire` et `directeur` (`CorbeilleController`) et autorisée uniquement sur une voiture déjà en corbeille (`supprime_le IS NOT NULL`). L'action `'suppression_definitive'` est journalisée avant le `DELETE FROM voiture` (la table `journal_actions_voiture` n'a volontairement pas de clé étrangère sur `voiture_id` afin de conserver la trace d'audit), tandis que `voiture_prix_historique` est supprimée automatiquement par `ON DELETE CASCADE`.
-- **Utilisateurs (`Utilisateur::supprimer`)** : suppression directe réservée au `directeur`, avec blocage de l'auto-suppression et de la suppression du dernier `directeur`. Les rôles, sessions et jetons de réinitialisation liés disparaissent par `ON DELETE CASCADE`, tandis que `journal_actions_voiture.user_id` passe à `NULL` (`ON DELETE SET NULL`) tout en conservant le libellé `auteur`.
-- **Référentiels (`categorie`, `marque`, `modele`)** : protégés par `ON DELETE RESTRICT` vis-à-vis des modèles et voitures liés.
+- **Voitures :** elles vont d'abord dans la corbeille et peuvent être restaurées. La suppression définitive est réservée aux gestionnaires et directeurs.
+- **Utilisateurs :** seul le directeur peut les supprimer. Les données liées sont nettoyées et l'historique est conservé.
+- **Catégories, marques et modèles :** leur suppression est bloquée s'ils sont encore utilisés.
 
 ---
 

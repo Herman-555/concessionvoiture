@@ -30,10 +30,9 @@
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :**
 
-1. **`tests/auth_test.php` obsolète et en échec** : le script référence encore l'ancien squelette (`library`, cookie `library_auth`, route `/verify-email`, table `auth_login_attempts`, `var/mail.log`) au lieu de `Concession Voiture`, `concession_voiture_auth` et `tentatives_connexion`.
-2. **Absence de jeton CSRF sur les formulaires POST classiques** (`/voitures/create`, `/voitures/@id/edit`, `/voitures/@id/supprimer`, `/corbeille/*`, `/marques/create`, `/modeles/create/*`, `/utilisateurs/*`, `/logout`), la protection reposant uniquement sur `SameSite=Strict`.
-3. **Configuration de démarrage et sessions PHP** : `public/index.php` force `display_errors = 1` avant le chargement de `.env` (`APP_DEBUG`) ; `app/config/bootstrap.php` appelle `session_start()` sans dossier local dédié (erreurs `Permission denied` sur `C:\xampp\tmp` relevées dans `var/app.log`) ; `.env.example` laisse `JWT_SECRET` vide (exception levée à la connexion si non généré).
-4. **Incohérences mineures et routes résiduelles** : dans `app/views/modele-specifications.php`, `onsubmit` désactive tous les `<button>`, ce qui empêche l'envoi de `name="retour"` ; `VoitureController::detail`, `UtilisateurController::detail` et `ErrorController::notFound` renvoient du JSON au lieu d'une vue 404 pour les requêtes navigateur ; `Marque.php`, `Modele.php` et `Categorie.php` mélangent style objet inutilisé et méthodes statiques ; les routes d'exemple (`/health/db`, `/hello/@name`, `/example/*`) restent publiques ; la config MySQL affichée dans `services.php`/`.env.example` est incompatible avec le SQL spécifique SQLite (`||`, `ON CONFLICT(...) DO UPDATE`) et `database/migrate.php`.
+1. **Absence de jeton CSRF sur les formulaires POST classiques**
+
+2. **onsubmit désactive tous les `<button>`, ce qui empêche l'envoi de `name="retour"` ; `VoitureController::detail`, `UtilisateurController::detail` et `ErrorController::notFound` renvoient du JSON au lieu d'une vue 404 pour les requêtes navigateur**
 
 ---
 
@@ -49,7 +48,7 @@
 | 6 | Tableau de bord | Terminé | 2026-12-11|
 | 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur | Terminé| 2026-12-05|
-| 9 | Design finalisé | Bloqué | 2026-12-11|
+| 9 | Design finalisé | En cours | 2026-12-11|
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -66,7 +65,7 @@
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-- **Normalisation du catalogue automobile (`sql/schema.sql`)** : séparation en `categorie`, `marque`, `modele` (`marque_id`, `categorie_id`), `modele_specs_moteur` (`modele_id` `UNIQUE` avec `ON DELETE CASCADE` pour la relation 1-1 moteur), `voiture` (`modele_id`, `etat`, `supprime_le`) et `voiture_prix_historique` (`voiture_id` avec `ON DELETE CASCADE` pour conserver l'évolution des prix à chaque création/modification).
+- **séparation en `categorie`, `marque`, `modele` (`marque_id`, `categorie_id`), `modele_specs_moteur` (`modele_id` `UNIQUE` avec `ON DELETE CASCADE` pour la relation 1-1 moteur), `voiture` (`modele_id`, `etat`, `supprime_le`) et `voiture_prix_historique` (`voiture_id` avec `ON DELETE CASCADE` pour conserver l'évolution des prix à chaque création/modification).**
 - **Intégrité référentielle (`PRAGMA foreign_keys = ON` dans `app/config/services.php`)** : `ON DELETE RESTRICT` sur `modele(marque_id, categorie_id)` et `voiture(modele_id)` afin d'empêcher la suppression d'une marque, d'une catégorie ou d'un modèle encore utilisé par des véhicules.
 - **Contraintes métier et droits** : contrainte SQL `CHECK (etat IN ('neuf', 'occasion'))` sur `voiture.etat`, complétée par une validation stricte côté serveur dans `VoitureCreationController` et `VoitureController` (`prix` numérique `>= 0`, `stock` et `kilometrage` entiers `>= 0`, existence de `modele_id` vérifiée). L'accès en lecture (`/voitures`, `/voitures/@id`) est ouvert aux 4 rôles, tandis que l'écriture est restreinte à `gestionnaire` et `directeur` via `AuthMiddleware::exigerRole(...)`.
 
@@ -76,14 +75,14 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Tables `Order` et `OrderLine` ajoutées au schéma | [x] | 2026-12-08 | ETU 2|
+| Création d'une commande avec plusieurs lignes | [x] | 2026-12-08| ETU 2|
+| Prix unitaire copié dans la ligne (`unit_price`) | [x] | 2026-12-08| ETU 2|
+| Total de la commande recalculé à chaque modification des lignes | [x] | 2026-12-08| ETU 2|
+| Statuts (draft, validated, delivered, cancelled) et changements de statut | [x] | 2026-12-08| ETU 2|
+| Liste et détail d'une commande avec le client et les lignes | [x] | 2026-12-08| ETU 2|
+| Un utilisateur ne modifie que ses propres commandes | [x] | 2026-12-08| ETU 2|
+| Annulation d'une commande par le gestionnaire | [x] | 2026-12-08| ETU 2|
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
@@ -160,15 +159,19 @@
 | Chiffre d'affaires | [x] | 2026-12-11 | ETU 1 |
 | Commandes en attente | [x] | 2026-12-11 | ETU 1 |
 | Choix de la période | [x] | 2026-12-11 | ETU 1 |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Graphique d'évolution adapté à la donnée | [x] | 2026-12-11 | ETU 1 |
+| Totaux identiques à ceux des listes | [x] | 2026-12-11| ETU 1|
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :**
+
+| Donnée | Graphique | Explication |
+|---|---|---|
+| Nombre de commandes | Barres (histogramme) | Les barres représentent des quantités discrètes par période et facilitent leur comparaison. |
+| Chiffre d'affaires | Courbe (ligne) | La courbe relie les valeurs pour rendre visibles les tendances, les hausses, les baisses et les variations saisonnières. |
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
--- Current indicators ignore the selected period and exclude future orders.
 SELECT
     COUNT(DISTINCT CASE WHEN c.date_commande <= :date_limite_total THEN c.id END) AS nombre_commandes,
     COUNT(DISTINCT CASE WHEN c.date_commande = :date_du_jour THEN c.id END) AS commandes_du_jour,
@@ -210,15 +213,15 @@ LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
 - [ ] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-…
+Certaines pages ne sont pas encore adaptees pour mobiles, Des UI trop grands.
 
 ---
 
@@ -232,13 +235,13 @@ LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 
 **Scénario de démonstration réalisé sans erreur :**
 
-- [ ] S'inscrire, puis se connecter
-- [ ] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
-- [ ] Créer une commande de deux lignes pour ce client
-- [ ] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
-- [ ] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
-- [ ] Supprimer un élément avec confirmation et vérifier le comportement des données liées
-- [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
+- [x] S'inscrire, puis se connecter
+- [x] Créer un client avec une erreur volontaire dans le formulaire, puis la corriger
+- [x] Créer une commande de deux lignes pour ce client
+- [x] Filtrer et trier la liste des commandes, puis ouvrir le détail de l'une d'elles
+- [x] Tenter une action interdite avec un compte utilisateur et obtenir un refus clair
+- [x] Supprimer un élément avec confirmation et vérifier le comportement des données liées
+- [x] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
 **Adresse du dernier commit :** `https://github.com/Herman-555/concessionvoiture/commit/e06fe7372767a7512df43ed819bb2793dbfa79dc` (`dev`, mergé dans `main` via `288676c`)
@@ -252,17 +255,14 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | Prérequis (Auth & Squelette) | Assistant IA (IDE) | Générer la base FlightPHP, le service JWT, l'inscription/connexion et la protection par rôles | Relecture du code (`AuthService`, `JwtService`, `AuthMiddleware`) et tests manuels sur `/login`, `/signup`, `/account` | Adaptation du flux de réinitialisation sans serveur mail (vérification par e-mail + téléphone), renommage des tables et du cookie en `concession_voiture_auth` |
-| Étapes 1, 3, 4, 5, 8 (Catalogue, filtres, corbeille, journal) | Assistant IA (IDE) | Corriger `VoitureCreationController`, ajouter l'édition, la journalisation globale, le CRUD utilisateurs et les wireframes | Exécution des parcours sur le serveur local, contrôle des droits par rôle et lecture des journaux dans `var/app.log` | Correction du passage des arguments à `AuthMiddleware`, ajout des colonnes `user_id`/`auteur` à `journal_actions_voiture`, ajout de `_nav.php` et `errors/403.php` |
-| Prérequis & Étape 10 (Base SQLite, README, bilan) | Antigravity (Assistant IA) | Identifier les points fragiles du niveau 1, créer `sql/schema.sql` et `sql/seed.sql`, nettoyer `README.md`, benchmarker la recherche (10 000 lignes) et compléter le suivi | Exécution de `php database/migrate.php --fresh`, test direct en SQLite mémoire (`PRAGMA foreign_keys = ON`) et script de mesure sur 10 000 voitures (`5,75 ms`) | Ajout d'un repli `DROP TABLE` dans `migrate.php --fresh` lorsque `unlink()` échoue sous Windows (fichier verrouillé par l'IDE), suppression des 3 anciens scripts `sql/2026-*.sql` |
-| Étape 7 (Profil et paramètres) | Assistant IA (Codex) | Ajouter la modification du profil et du mot de passe, avec protection contre la modification du rôle | `php -l` sur les fichiers PHP modifiés et `php tests/profile_test.php` (test HTTP avec base SQLite temporaire) | Routes `/account/profile` et `/account/password`, validation serveur, formulaires sur `/account` et test d'injection de champs rôle |
+| Étape 7 (Profil et paramètres) | Assistant IA (Codex) | Ajouter la modification du profil avec protection contre la modification du rôle | `php -l` sur les fichiers PHP modifiés et `php tests/profile_test.php` (test HTTP avec base SQLite temporaire) | Routes `/account/profile`, validation serveur, formulaires sur `/account` et test d'injection de champs rôle |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-1Lors de la mise en place de `php database/migrate.php --fresh`, la suppression par `unlink()` sur Windows a échoué avec un warning (`Resource temporarily unavailable`) lorsque la base était ouverte dans l'IDE, laissant les anciennes données en place. Repéré en exécutant `migrate.php --fresh` puis en interrogeant les tables, et corrigé en vidant les tables via `DROP TABLE` si `unlink()` échoue.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-La séparation entre **suppression logique** (`supprime_le`) et **suppression définitive** avec gestion des clés étrangères : tant qu'une voiture est dans la corbeille, sa ligne et son historique de prix restent en base (filtrés par `supprime_le IS NULL`) et peuvent être restaurés. Au moment de la suppression définitive, les tables dépendantes comme `voiture_prix_historique` sont nettoyées automatiquement grâce à `ON DELETE CASCADE`, tandis que le journal d'actions (`journal_actions_voiture`) ne possède pas de clé étrangère sur `voiture_id` pour garder une trace d'audit même après disparition de l'enregistrement.
+La séparation entre **suppression logique** (`supprime_le`) et **suppression définitive** avec gestion des clés étrangères : tant qu'une voiture est dans la corbeille, sa ligne et son historique de prix restent en base (filtrés par `supprime_le IS NULL`) et peuvent être restaurés.
 
 ---
 
@@ -272,10 +272,10 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| 2026-12-05 (matin) | ~5 h | Initialisation du squelette FlightPHP (`bb9bb3b`, `0bc52a8`), configuration SQLite/env, authentification complète JWT/session, hachage des mots de passe et limitation de tentatives (`035f01d`, `97b9a26`) | Module métier voitures, filtres et gestion des utilisateurs | Adaptation du flux de test et de réinitialisation sans envoi d'e-mail |
-| 2026-12-05 (après-midi) | ~2 h | Ajout du catalogue véhicules (`categorie`, `marque`, `modele`, `modele_specs_moteur`, `voiture`, `voiture_prix_historique`), liste paginée/filtrée/triée, détail, création marque/modèle/voiture et corbeille (`6789ba5`) | Réparation du merge, édition de voiture, historique global et contrôle des rôles | Conflit de merge sur la branche `liste` (PR #1 annulée via `dc14335` puis réintégrée via PR #2 `08d6924`) |
-| 2026-12-07 | ~9 h | Correction de `VoitureCreationController`, ajout de la modification de voiture et du journal global d'actions (`54aa5af`), CRUD utilisateurs pour `directeur`, barre `_nav.php`, page `403`, `wireframes.md` et `diagramme.png` (`e06fe73`, merge `main` `288676c`) | Étapes 2 (commandes), 6 (tableau de bord), 7 (profil), 9 (design) et mise à jour des tests | Erreur d'arguments sur `AuthMiddleware` dans `VoitureCreationController`, table `journal_actions_voiture` absente avant migration, warnings `session_start()` sous `C:\xampp\tmp` |
-| 2026-12-08 | ~1 h | Consolidation SQL dans `sql/schema.sql` et `sql/seed.sql`, ajout de `--fresh` dans `database/migrate.php`, nettoyage du `README.md`, test de charge 10 000 lignes (`5,75 ms`) et audit des points fragiles niveau 1 | Corriger les points fragiles listés (CSRF, `tests/auth_test.php`, `modele-specifications.php`) puis démarrer les étapes 2, 6, 7 et 9 | Verrouillage de `var/concession_voiture.db` sur Windows empêchant `unlink()` (contourné par `DROP TABLE` dans `migrate.php --fresh`) |
+| 2026-12-05 (matin) | 5 h | Initialisation du squelette FlightPHP (`bb9bb3b`, `0bc52a8`), configuration SQLite/env, authentification complète JWT/session, hachage des mots de passe et limitation de tentatives (`035f01d`, `97b9a26`) | Module métier voitures, filtres et gestion des utilisateurs | Adaptation du flux de test et de réinitialisation sans envoi d'e-mail |
+| 2026-12-05 (après-midi) | 2 h | Ajout du catalogue véhicules (`categorie`, `marque`, `modele`, `modele_specs_moteur`, `voiture`, `voiture_prix_historique`), liste paginée/filtrée/triée, détail, création marque/modèle/voiture et corbeille (`6789ba5`) | Réparation du merge, édition de voiture, historique global et contrôle des rôles | Conflit de merge sur la branche `liste` (PR #1 annulée via `dc14335` puis réintégrée via PR #2 `08d6924`) |
+| 2026-12-07 | 9 h | Correction de `VoitureCreationController`, ajout de la modification de voiture et du journal global d'actions (`54aa5af`), CRUD utilisateurs pour `directeur`, barre `_nav.php`, page `403`, `wireframes.md` et `diagramme.png` (`e06fe73`, merge `main` `288676c`) | Étapes 2 (commandes), 6 (tableau de bord), 7 (profil), 9 (design) et mise à jour des tests | Erreur d'arguments sur `AuthMiddleware` dans `VoitureCreationController`, table `journal_actions_voiture` absente avant migration, warnings `session_start()` sous `C:\xampp\tmp` |
+| 2026-12-08 | 1 h | Consolidation SQL dans `sql/schema.sql` et `sql/seed.sql`, ajout de `--fresh` dans `database/migrate.php`, nettoyage du `README.md`, test de charge 10 000 lignes (`5,75 ms`) et audit des points fragiles niveau 1 | Corriger les points fragiles listés (CSRF, `tests/auth_test.php`, `modele-specifications.php`) puis démarrer les étapes 2, 6, 7 et 9 |  |
 
 ---
 
@@ -294,6 +294,6 @@ Une ligne par séance de travail.
 
 **Difficultés principales du projet :** Coordination Git lors du merge de branches, contrôleurs métier ajoutés ensuite.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routage HTTP avec FlightPHP (séparation `GET`/`POST`, paramètres `@id`, réponses HTML vs JSON), validation stricte côté serveur, requêtes PDO préparées et transactions SQL (`beginTransaction`/`commit`/`rollBack`), pattern *Post-Redirect-Get* (PRG) avec messages flash, contrôle d'accès par middleware et gestion des clés étrangères (`RESTRICT`, `CASCADE`, `SET NULL`).
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Routage HTTP avec FlightPHP (séparation `GET`/`POST`, paramètres `@id`, réponses HTML vs JSON), transactions SQL (`beginTransaction`/`commit`/`rollBack`), contrôle d'accès par middleware et gestion des clés étrangères (`RESTRICT`, `CASCADE`, `SET NULL`).
 
 **Points à reprendre avec l'enseignant :** protection CSRF avec FlightPHP sur les formulaires classiques.

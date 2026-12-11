@@ -36,6 +36,7 @@ Flight::route('POST /forgot-password', [AuthController::class, 'forgotPassword']
 Flight::route('GET /reset-password', [AuthController::class, 'resetForm']);
 Flight::route('POST /reset-password', [AuthController::class, 'resetPassword']);
 Flight::route('GET /account', [AuthController::class, 'account']);
+Flight::route('POST /account/preferences', [AuthController::class, 'updatePreferences']);
 Flight::route('POST /account/profile', [AuthController::class, 'updateProfile']);
 Flight::route('POST /account/email-change', [AuthController::class, 'requestEmailChange']);
 Flight::route('POST /account/password', [AuthController::class, 'changePassword']);
@@ -47,6 +48,9 @@ Flight::route('POST /voitures/create', [VoitureCreationController::class, 'enreg
 Flight::route('GET /voitures/@id/edit', [VoitureController::class, 'formulaireModification']);
 Flight::route('POST /voitures/@id/edit', [VoitureController::class, 'modifier']);
 Flight::route('GET /corbeille', [CorbeilleController::class, 'afficher']);
+Flight::route('GET /corbeille/membres', [UtilisateurController::class, 'corbeille']);
+Flight::route('POST /corbeille/membres/@id/restaurer', [UtilisateurController::class, 'restaurer']);
+Flight::route('POST /corbeille/membres/@id/supprimer-definitivement', [UtilisateurController::class, 'supprimerDefinitivement']);
 Flight::route('POST /voitures/@id/supprimer', [CorbeilleController::class, 'supprimer']);
 Flight::route('POST /corbeille/@id/restaurer', [CorbeilleController::class, 'restaurer']);
 Flight::route('POST /corbeille/@id/supprimer-definitivement', [CorbeilleController::class, 'supprimerDefinitivement']);
@@ -72,7 +76,9 @@ Flight::route('GET /mes-commandes/@id', [CommandeController::class, 'detailComma
 Flight::route('GET /mes-commandes/@id/modifier', [CommandeController::class, 'pageModification']);
 Flight::route('POST /mes-commandes/@id/modifier', [CommandeController::class, 'modifierCommande']);
 Flight::route('GET /gestion-commandes', [CommandeController::class, 'gestionCommandes']);
+Flight::route('GET /gestion-commandes/@id', [CommandeController::class, 'detailGestionCommande']);
 Flight::route('POST /gestion-commandes/@id/valider', [CommandeController::class, 'validerCommande']);
+Flight::route('POST /gestion-commandes/@id/livrer', [CommandeController::class, 'livrerCommande']);
 Flight::route('POST /gestion-commandes/@id/annuler', [CommandeController::class, 'annulerCommande']);
 Flight::route('GET /tableau-de-bord', [TableauDeBordController::class, 'afficher']);
 

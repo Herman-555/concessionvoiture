@@ -7,6 +7,8 @@ use flight\Engine;
 
 class Voiture
 {
+    public const SEUIL_STOCK_BAS = 2;
+
     public function __construct(private Engine $app) {}
 
     public function obtenirModeles(): array
@@ -37,19 +39,21 @@ class Voiture
         try {
             $insert = $db->prepare(
                 'INSERT INTO voiture
-                    (modele_id, couleur, prix, stock, kilometrage, etat)
+                    (modele_id, couleur, prix, kilometrage, etat)
                  VALUES
-                    (:modele_id, :couleur, :prix, :stock, :kilometrage, :etat)'
+                    (:modele_id, :couleur, :prix, :kilometrage, :etat)'
             );
             $insert->execute([
                 'modele_id' => (int) $values['modele_id'],
                 'couleur' => $values['couleur'],
                 'prix' => (float) $values['prix'],
-                'stock' => (int) ($values['stock'] ?? 1),
                 'kilometrage' => (int) $values['kilometrage'],
                 'etat' => $values['etat'],
             ]);
             $id = (int) $db->lastInsertId();
+
+            $stockInitial = (int) ($values['stock'] ?? 1);
+            $this->insererMouvementStock($db, $id, $stockInitial, 'Stock initial', $userId);
 
             $price = $db->prepare(
                 'INSERT INTO voiture_prix_historique
@@ -89,11 +93,12 @@ class Voiture
 
         try {
             $requeteActuelle = $db->prepare(
-                'SELECT v.id, v.modele_id, v.couleur, v.prix, v.stock, v.kilometrage, v.etat,
+                'SELECT v.id, v.modele_id, v.couleur, v.prix, COALESCE(sc.quantite, 0) AS stock, v.kilometrage, v.etat,
                         mo.nom AS modele_nom, ma.nom AS marque_nom
                  FROM voiture v
                  JOIN modele mo ON mo.id = v.modele_id
                  JOIN marque ma ON ma.id = mo.marque_id
+                 LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
                  WHERE v.id = :id AND v.supprime_le IS NULL'
             );
             $requeteActuelle->execute(['id' => $id]);
@@ -116,7 +121,6 @@ class Voiture
                  SET modele_id = :modele_id,
                      couleur = :couleur,
                      prix = :prix,
-                     stock = :stock,
                      kilometrage = :kilometrage,
                      etat = :etat
                  WHERE id = :id AND supprime_le IS NULL'
@@ -125,11 +129,21 @@ class Voiture
                 'modele_id' => $nouveauModeleId,
                 'couleur' => $nouvelleCouleur,
                 'prix' => $nouveauPrix,
-                'stock' => $nouveauStock,
                 'kilometrage' => $nouveauKilometrage,
                 'etat' => $nouvelEtat,
                 'id' => $id,
             ]);
+
+            $stockActuel = (int) $actuelle['stock'];
+            if ($stockActuel !== $nouveauStock) {
+                $this->insererMouvementStock(
+                    $db,
+                    $id,
+                    $nouveauStock - $stockActuel,
+                    'Ajustement manuel du stock',
+                    $userId
+                );
+            }
 
             if ((float) $actuelle['prix'] !== $nouveauPrix) {
                 $db->prepare(
@@ -155,8 +169,8 @@ class Voiture
             if ((float) $actuelle['prix'] !== $nouveauPrix) {
                 $changements[] = sprintf('prix (%s → %s)', $this->formaterNombre((float) $actuelle['prix']), $this->formaterNombre($nouveauPrix));
             }
-            if ((int) $actuelle['stock'] !== $nouveauStock) {
-                $changements[] = sprintf('stock (%d → %d)', (int) $actuelle['stock'], $nouveauStock);
+            if ($stockActuel !== $nouveauStock) {
+                $changements[] = sprintf('stock (%d → %d)', $stockActuel, $nouveauStock);
             }
             if ((int) $actuelle['kilometrage'] !== $nouveauKilometrage) {
                 $changements[] = sprintf('kilométrage (%d → %d)', (int) $actuelle['kilometrage'], $nouveauKilometrage);
@@ -190,7 +204,7 @@ class Voiture
             'categorie_nom' => 'categorie.nom',
             'couleur' => 'voiture.couleur',
             'prix' => 'voiture.prix',
-            'stock' => 'voiture.stock',
+            'stock' => 'COALESCE(sc.quantite, 0)',
         ];
         $tri = $tris[$tri] ?? $tris['id'];
         $ordre = strtoupper($ordre) === 'DESC' ? 'DESC' : 'ASC';
@@ -210,10 +224,14 @@ class Voiture
             $where[] = 'voiture.etat = :etat';
             $params['etat'] = $filtres['etat'];
         }
+        if (($filtres['stock_bas'] ?? '') === '1') {
+            $where[] = 'COALESCE(sc.quantite, 0) <= :seuil_stock_bas';
+            $params['seuil_stock_bas'] = self::SEUIL_STOCK_BAS;
+        }
 
         $whereSql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
         $stmt = $pdo->prepare(
-            "SELECT voiture.id as voiture_id, voiture.couleur, voiture.prix, voiture.stock, voiture.kilometrage, voiture.etat,
+            "SELECT voiture.id as voiture_id, voiture.couleur, voiture.prix, COALESCE(sc.quantite, 0) AS stock, voiture.kilometrage, voiture.etat,
                     modele.id as modele_id, modele.nom as modele_nom,
                     marque.id as marque_id, marque.nom as marque_nom,
                     categorie.id as categorie_id, categorie.nom as categorie_nom,
@@ -223,6 +241,7 @@ class Voiture
              JOIN modele ON voiture.modele_id = modele.id
              JOIN marque ON modele.marque_id = marque.id
              JOIN categorie ON modele.categorie_id = categorie.id
+             LEFT JOIN stock_courant sc ON sc.voiture_id = voiture.id
              $whereSql
              ORDER BY $tri $ordre
              LIMIT :limite OFFSET :offset"
@@ -240,7 +259,7 @@ class Voiture
     public function obtenirDetailVoiture(int $id): ?array
     {
         $stmt = $this->app->get('db')->prepare(<<<'SQL'
-            SELECT v.id, v.modele_id, v.couleur, v.prix, v.stock, v.kilometrage, v.etat,
+            SELECT v.id, v.modele_id, v.couleur, v.prix, COALESCE(sc.quantite, 0) AS stock, v.kilometrage, v.etat,
                     mo.nom AS modele_nom, mo.annee_sortie,
                     ma.nom AS marque_nom, ma.pays_origine,
                     c.nom AS categorie_nom,
@@ -250,6 +269,7 @@ class Voiture
              JOIN marque ma ON ma.id = mo.marque_id
              JOIN categorie c ON c.id = mo.categorie_id
              LEFT JOIN modele_specs_moteur s ON s.modele_id = mo.id
+             LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
              WHERE v.id = :id
                AND v.supprime_le IS NULL
         SQL);
@@ -264,6 +284,20 @@ class Voiture
         $stmt = $this->app->get('db')->prepare(
             'SELECT id, prix, created_at AS createdAt
              FROM voiture_prix_historique
+             WHERE voiture_id = :id
+             ORDER BY created_at DESC, id DESC'
+        );
+        $stmt->execute(['id' => $id]);
+
+        return $stmt->fetchAll();
+    }
+
+    public function obtenirHistoriqueStock(int $id): array
+    {
+        $stmt = $this->app->get('db')->prepare(
+            'SELECT variation, motif, created_at,
+                    SUM(variation) OVER (ORDER BY created_at ASC, id ASC) AS stock_apres
+             FROM stock
              WHERE voiture_id = :id
              ORDER BY created_at DESC, id DESC'
         );
@@ -308,12 +342,13 @@ class Voiture
     public function obtenirCorbeille(int $limite, int $decalage): array
     {
         $requete = $this->app->get('db')->prepare(
-            'SELECT v.id, v.couleur, v.prix, v.stock, v.kilometrage, v.etat, v.supprime_le,
+            'SELECT v.id, v.couleur, v.prix, COALESCE(sc.quantite, 0) AS stock, v.kilometrage, v.etat, v.supprime_le,
                     mo.nom AS modele_nom, ma.nom AS marque_nom,
                     COUNT(*) OVER() AS total
              FROM voiture v
              JOIN modele mo ON mo.id = v.modele_id
              JOIN marque ma ON ma.id = mo.marque_id
+             LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
              WHERE v.supprime_le IS NOT NULL
              ORDER BY v.supprime_le DESC, v.id DESC
              LIMIT :limite OFFSET :decalage'
@@ -347,6 +382,7 @@ class Voiture
 
             $details = ($libelle ?? ('Voiture #' . $id)) . ' restaurée depuis la corbeille.';
             $this->journaliser($base, $id, 'restauration', $details, $userId, $auteur);
+            (new AuditLog($base))->insertAuditLog('Restauration', $details, $userId);
             $base->commit();
             return true;
         } catch (\Throwable $exception) {
@@ -482,6 +518,24 @@ class Voiture
         ]);
     }
 
+    private function insererMouvementStock(\PDO $pdo, int $voitureId, int $variation, string $motif, ?int $userId): void
+    {
+        if ($variation === 0) {
+            return;
+        }
+
+        $requete = $pdo->prepare(
+            'INSERT INTO stock (voiture_id, variation, motif, user_id)
+             VALUES (:voiture_id, :variation, :motif, :user_id)'
+        );
+        $requete->execute([
+            'voiture_id' => $voitureId,
+            'variation' => $variation,
+            'motif' => $motif,
+            'user_id' => $userId,
+        ]);
+    }
+
     private function formaterNombre(float $valeur): string
     {
         return fmod($valeur, 1.0) === 0.0
@@ -491,8 +545,9 @@ class Voiture
     public function getAllVoitures(): array
     {
         $stmt = $this->app->get('db')->query(
-            'SELECT v.id, v.couleur, v.prix, v.stock, v.kilometrage, v.etat
+            'SELECT v.id, v.couleur, v.prix, COALESCE(sc.quantite, 0) AS stock, v.kilometrage, v.etat
              FROM voiture v
+             LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
              WHERE v.supprime_le IS NULL'
         );
 

@@ -10,7 +10,7 @@ use flight\Engine;
 final class VoitureController
 {
     private const ROLES_LECTURE = ['membre', 'responsable financier', 'gestionnaire', 'directeur'];
-    private const ROLES_HISTORIQUE = ['responsable financier', 'gestionnaire', 'directeur'];
+    private const ROLES_HISTORIQUE = ['directeur'];
     private const ROLES_ECRITURE = ['gestionnaire', 'directeur'];
 
     public function __construct(private Engine $app) {}
@@ -32,6 +32,7 @@ final class VoitureController
             'recherche' => trim((string) ($requete['recherche'] ?? '')),
             'modele_id' => $requete['modele_id'] ?? '',
             'etat' => $requete['etat'] ?? '',
+            'stock_bas' => (string) ($requete['stock_bas'] ?? '') === '1' ? '1' : '',
         ];
         $voitures = $modele->getAllVoituresAvecModeleMarqueCategorie(
             $limite,
@@ -83,6 +84,7 @@ final class VoitureController
         }
 
         $voiture['historique_prix'] = $modele->obtenirHistoriquePrix((int) $id);
+        $voiture['historique_stock'] = $modele->obtenirHistoriqueStock((int) $id);
         $peutVoirHistorique = in_array($currentUser['role'], self::ROLES_HISTORIQUE, true);
         $journal = $peutVoirHistorique ? $modele->obtenirJournal((int) $id) : [];
         $notification = Flash::prendre();

@@ -112,6 +112,32 @@ class CommandeController
         $this->app->render('commande-detail', [
             'currentUser' => $currentUser,
             'commande' => $details,
+            'retourListe' => '/mes-commandes',
+        ]);
+    }
+
+    public function detailGestionCommande(string $id): void
+    {
+        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        if ($currentUser === null) {
+            return;
+        }
+        if (!ctype_digit($id) || (int) $id < 1) {
+            $this->app->notFound();
+            return;
+        }
+
+        $modele = new Commande(null, 0, '', [], $this->app);
+        $details = $modele->obtenirDetailsGlobaux((int) $id);
+        if ($details === null) {
+            $this->app->notFound();
+            return;
+        }
+
+        $this->app->render('commande-detail', [
+            'currentUser' => $currentUser,
+            'commande' => $details,
+            'retourListe' => '/gestion-commandes',
         ]);
     }
 
@@ -153,7 +179,11 @@ class CommandeController
 
     public function gestionCommandes(): void
     {
-        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        $retardSeul = (string) ($this->app->request()->query['retard'] ?? '') === '1';
+        $roles = $retardSeul
+            ? ['gestionnaire', 'directeur', 'responsable financier']
+            : ['gestionnaire', 'directeur'];
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...$roles);
         if ($currentUser === null) { return; }
         [$tri, $ordre] = $this->lireTri(['id', 'client', 'date_commande', 'statut'], 'date_commande');
         $filtres = $this->lireFiltres();
@@ -176,14 +206,23 @@ class CommandeController
         }
         $modele = new Commande(null, 0, '', [], $this->app);
         $ok = $modele->changerStatut((int) $id, $statut, (int) $currentUser['id']);
+        if ($statut === 'delivered') {
+            Flash::definir($ok ? 'Commande marquee comme livree.' : 'Commande introuvable ou deja traitee.', $ok ? 'succes' : 'erreur');
+            $this->app->redirect('/gestion-commandes');
+            return;
+        }
+        $messageErreur = $statut === 'validated'
+            ? 'Stock insuffisant, commande introuvable ou déjà traitée.'
+            : 'Commande introuvable ou déjà traitée.';
         Flash::definir($ok
             ? ($statut === 'validated' ? 'Commande validée.' : 'Commande annulée.')
-            : 'Commande introuvable ou déjà traitée.', $ok ? 'succes' : 'erreur');
+            : $messageErreur, $ok ? 'succes' : 'erreur');
         $this->app->redirect('/gestion-commandes');
     }
 
     public function validerCommande(string $id): void { $this->changerStatut($id, 'validated'); }
     public function annulerCommande(string $id): void { $this->changerStatut($id, 'cancelled'); }
+    public function livrerCommande(string $id): void { $this->changerStatut($id, 'delivered'); }
 
     /** @param list<string> $colonnes */
     private function lireTri(array $colonnes, string $defaut): array
@@ -201,12 +240,13 @@ class CommandeController
     private function lireFiltres(): array
     {
         $requete = $this->app->request()->query;
-        $statuts = ['draft', 'validated', 'cancelled'];
+        $statuts = ['draft', 'validated', 'delivered', 'cancelled'];
         return [
             'recherche' => trim((string) ($requete['recherche'] ?? '')),
             'statut' => in_array(($requete['statut'] ?? ''), $statuts, true) ? (string) $requete['statut'] : '',
             'date_min' => (string) ($requete['date_min'] ?? ''), 'date_max' => (string) ($requete['date_max'] ?? ''),
             'categorie_id' => ctype_digit((string) ($requete['categorie_id'] ?? '')) ? (string) $requete['categorie_id'] : '',
+            'retard' => (string) ($requete['retard'] ?? '') === '1' ? '1' : '',
         ];
     }
 

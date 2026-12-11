@@ -42,10 +42,36 @@
             </ul>
         </section>
 
+        <?php if ($notificationsActives): ?>
+        <section class="dashboard-alerts" aria-labelledby="alertes-titre">
+            <h2 id="alertes-titre">Alertes</h2>
+            <ul>
+                <li>
+                    <div class="dashboard-alert-copy">
+                        <strong><span aria-hidden="true"><?= $alertes['stock_bas'] === 0 ? '✓' : '⚠' ?></span> Stock bas</strong>
+                        <p><?= $alertes['stock_bas'] ?> voiture(s) avec un stock de <?= \App\Model\Voiture::SEUIL_STOCK_BAS ?> ou moins.</p>
+                    </div>
+                    <a href="/voitures?stock_bas=1">Voir les voitures concernées</a>
+                </li>
+                <li>
+                    <div class="dashboard-alert-copy">
+                        <strong><span aria-hidden="true"><?= $alertes['commandes_retard'] === 0 ? '✓' : '⚠' ?></span> Commandes en retard</strong>
+                        <p><?= $alertes['commandes_retard'] ?> commande(s) draft depuis plus de 48 h ou validated depuis plus de 7 jours.</p>
+                    </div>
+                    <a href="/gestion-commandes?retard=1">Voir les commandes concernées</a>
+                </li>
+            </ul>
+        </section>
+        <?php else: ?>
+            <?php $labelsDashboard = require dirname(__DIR__) . '/lang/' . (($currentUser['language'] ?? 'fr') === 'en' ? 'en' : 'fr') . '.php'; ?>
+            <p role="status"><?= htmlspecialchars($labelsDashboard['alerts_disabled'], ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
+
         <h2>Commandes par <?= htmlspecialchars($groupement, ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($periodes === []): ?>
             <p>Aucune commande sur cette période.</p>
         <?php else: ?>
+            <?php require __DIR__ . '/_tableau-de-bord-graphiques.php'; ?>
             <div class="table-wrap">
 <table>
                 <thead><tr><th>Période</th><th>Commandes</th><th>En attente</th><th>Chiffre d'affaires</th></tr></thead>

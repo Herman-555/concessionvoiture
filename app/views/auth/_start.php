@@ -1,5 +1,10 @@
+<?php
+$authLanguage = ($authLanguage ?? ($_SESSION['app_language'] ?? 'fr')) === 'en' ? 'en' : 'fr';
+$authLabels = require dirname(__DIR__, 2) . '/lang/' . $authLanguage . '.php';
+$authText = static fn (string $key): string => $authLabels[$key] ?? $key;
+?>
 <!doctype html>
-<html lang="fr">
+<html lang="<?= $authLanguage ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

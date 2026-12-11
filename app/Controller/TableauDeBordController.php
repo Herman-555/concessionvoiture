@@ -48,7 +48,9 @@ final class TableauDeBordController
             $groupement = 'jour';
         }
 
-        $statistiques = (new TableauDeBord($this->app))->obtenirStatistiques($dateDebut, $dateFin, $groupement, $aujourdhui);
+        $tableauDeBord = new TableauDeBord($this->app);
+        $statistiques = $tableauDeBord->obtenirStatistiques($dateDebut, $dateFin, $groupement, $aujourdhui);
+        $notificationsActives = (int) ($currentUser['notifications_enabled'] ?? 1) === 1;
         $this->app->render('tableau-de-bord', [
             'currentUser' => $currentUser,
             'dateDebut' => $dateDebut,
@@ -58,6 +60,8 @@ final class TableauDeBordController
             'erreurs' => $erreurs,
             'totaux' => $statistiques['totaux'],
             'periodes' => $statistiques['periodes'],
+            'notificationsActives' => $notificationsActives,
+            'alertes' => $notificationsActives ? $tableauDeBord->obtenirAlertes() : [],
         ]);
     }
 

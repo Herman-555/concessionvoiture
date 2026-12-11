@@ -81,8 +81,11 @@ try {
     $row = $db->query("SELECT u.nom, u.email, r.nom AS role FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.id=4")->fetch(PDO::FETCH_ASSOC);
     check($row['nom'] === 'Membre Test' && $row['email'] === 'membre@concession.com' && $row['role'] === 'membre', 'ni le profil ni le rôle ne changent après injection');
 
-    $profile = request('POST', $base . '/account/profile', ['nom' => 'Membre Modifié', 'email' => 'modifie@example.com'], $auth);
-    check($profile['status'] === 200, 'nom et e-mail modifiables');
+    $profile = request('POST', $base . '/account/profile', ['nom' => 'Membre Modifié'], $auth);
+    check($profile['status'] === 200, 'nom modifiable dans le profil');
+    $db = new PDO('sqlite:' . $dbFile);
+    $profileRow = $db->query('SELECT nom, email FROM users WHERE id = 4')->fetch(PDO::FETCH_ASSOC);
+    check($profileRow['nom'] === 'Membre Modifié' && $profileRow['email'] === 'membre@concession.com', 'le profil conserve l’e-mail actif');
     $wrongPassword = request('POST', $base . '/account/password', [
         'ancien_password' => 'mauvais', 'password' => 'Nouveau123', 'confirm_password' => 'Nouveau123',
     ], $auth);
@@ -91,7 +94,7 @@ try {
         'ancien_password' => 'password123', 'password' => 'Nouveau123', 'confirm_password' => 'Nouveau123',
     ], $auth);
     check($password['status'] === 200, 'changement de mot de passe autorisé avec ancien mot de passe valide');
-    $newLogin = request('POST', $base . '/login', ['email' => 'modifie@example.com', 'password' => 'Nouveau123']);
+    $newLogin = request('POST', $base . '/login', ['email' => 'membre@concession.com', 'password' => 'Nouveau123']);
     check($newLogin['status'] === 200, 'connexion possible avec le nouveau mot de passe');
 
     fwrite(STDOUT, "OK : profil, ancien mot de passe et refus de modification du rôle vérifiés.\n");

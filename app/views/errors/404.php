@@ -17,9 +17,9 @@
             <h1 id="error-title">Cette page est introuvable</h1>
             <p>L’adresse demandée n’existe pas ou n’est plus disponible. Vérifiez le lien ou revenez à votre espace.</p>
             <div class="error-actions">
-                <a class="btn primary" href="<?= $retour ?>"><?= is_array($currentUser ?? null) ? 'Retour au parc automobile' : 'Se connecter' ?></a>
+                <a class="btn primary" href="<?= $retour ?>" lang="<?= htmlspecialchars($langueNav, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(is_array($currentUser ?? null) ? $libelleNav('back_to_vehicles') : $libelleNav('sign_in'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php if (is_array($currentUser ?? null) && in_array($currentUser['role'] ?? '', ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
-                    <a href="/tableau-de-bord">Ouvrir le tableau de bord</a>
+                    <a href="/tableau-de-bord" lang="<?= htmlspecialchars($langueNav, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($libelleNav('open_dashboard'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php endif; ?>
             </div>
         </section>

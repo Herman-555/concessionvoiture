@@ -81,4 +81,31 @@ final class TableauDeBord
             'periodes' => $periodes,
         ];
     }
+
+    /** @return array{stock_bas: int, commandes_retard: int} */
+    public function obtenirAlertes(): array
+    {
+        $pdo = $this->app->get('db');
+
+        $stockBas = $pdo->prepare(
+            'SELECT COUNT(*)
+             FROM voiture v
+             LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
+             WHERE v.supprime_le IS NULL AND COALESCE(sc.quantite, 0) <= :seuil'
+        );
+        $stockBas->execute(['seuil' => Voiture::SEUIL_STOCK_BAS]);
+
+        $commandesRetard = $pdo->query(
+            "SELECT COUNT(*)
+             FROM commande c
+             WHERE c.statut IN ('draft', 'validated')
+               AND c.date_limite IS NOT NULL
+               AND c.date_limite < CURRENT_TIMESTAMP"
+        );
+
+        return [
+            'stock_bas' => (int) $stockBas->fetchColumn(),
+            'commandes_retard' => (int) $commandesRetard->fetchColumn(),
+        ];
+    }
 }

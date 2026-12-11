@@ -10,5 +10,5 @@
     <button type="submit">Renvoyer le lien</button>
     <p data-form-message aria-live="polite" role="status"></p>
 </form>
-<p><a href="/login">Retour à la connexion</a></p>
+<p><a href="/login"><?= htmlspecialchars($authText('back_to_login'), ENT_QUOTES, 'UTF-8') ?></a></p>
 <?php require __DIR__ . '/_end.php'; ?>

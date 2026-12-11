@@ -142,3 +142,17 @@ CREATE INDEX IF NOT EXISTS idx_journal_actions_voiture
 
 CREATE INDEX IF NOT EXISTS idx_journal_actions_cree_le
     ON journal_actions_voiture(cree_le DESC, id DESC);
+
+create table if not exists type_action(
+    id integer primary key,
+    nom_action varchar(50) not null unique
+);
+create table if not exists AuditLog(
+    id integer primary key autoincrement,
+    description_log varchar(255),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_type_action integer not null,
+    id_user integer null,
+    foreign key(id_type_action) references type_action(id) on delete restrict,
+    foreign key(id_user) references users(id) on delete set null
+);

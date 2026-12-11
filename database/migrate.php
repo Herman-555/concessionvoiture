@@ -81,4 +81,11 @@ foreach ($files as $file) {
     }
 }
 
+$auditColumns = $pdo->query('PRAGMA table_info(AuditLog)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if ($auditColumns !== [] && !in_array('created_at', $auditColumns, true)) {
+    $pdo->exec('ALTER TABLE AuditLog ADD COLUMN created_at TEXT');
+    $pdo->exec("UPDATE AuditLog SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL OR created_at = ''");
+    fwrite(STDOUT, "Colonne created_at ajoutée à AuditLog.\n");
+}
+
 fwrite(STDOUT, "Connexion à la base fonctionnelle; migrations à jour.\n");

@@ -20,6 +20,7 @@ $roleNav = is_array($utilisateurNav) ? (string) ($utilisateurNav['role'] ?? '') 
         <?php endif; ?>
         <?php if ($roleNav === 'directeur'): ?>
             | <a href="/utilisateurs">Utilisateurs</a>
+            | <a href="/admin/journal">Journal d’audit</a>
         <?php endif; ?>
         | <a href="/account">Mon compte (<?= htmlspecialchars((string) $utilisateurNav['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> — <?= htmlspecialchars($roleNav, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)</a>
         | <form method="post" action="/logout" style="display:inline;">

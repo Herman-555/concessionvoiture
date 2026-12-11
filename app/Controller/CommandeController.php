@@ -175,7 +175,7 @@ class CommandeController
             $this->app->notFound(); return;
         }
         $modele = new Commande(null, 0, '', [], $this->app);
-        $ok = $modele->changerStatut((int) $id, $statut);
+        $ok = $modele->changerStatut((int) $id, $statut, (int) $currentUser['id']);
         Flash::definir($ok
             ? ($statut === 'validated' ? 'Commande validée.' : 'Commande annulée.')
             : 'Commande introuvable ou déjà traitée.', $ok ? 'succes' : 'erreur');

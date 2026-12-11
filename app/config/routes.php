@@ -14,6 +14,7 @@ use App\Controller\ModeleController;
 use App\Controller\MarqueController;
 use App\Controller\UtilisateurController;
 use App\Controller\CommandeController;
+use App\Controller\AdminJournalController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
 Flight::route('GET /', [AuthController::class, 'loginForm']);
@@ -52,6 +53,7 @@ Flight::route('POST /modeles/create/specifications', [ModeleController::class, '
 Flight::route('POST /modeles/create/enregistrer', [ModeleController::class, 'enregistrerAvecSpecifications']);
 Flight::route('GET /voitures/@id', [VoitureController::class, 'detail']);
 Flight::route('GET /utilisateurs', [UtilisateurController::class, 'liste']);
+Flight::route('GET /admin/journal', [AdminJournalController::class, 'afficher']);
 Flight::route('GET /utilisateurs/create', [UtilisateurController::class, 'formulaireCreation']);
 Flight::route('POST /utilisateurs/create', [UtilisateurController::class, 'creer']);
 Flight::route('GET /utilisateurs/@id/edit', [UtilisateurController::class, 'formulaireModification']);

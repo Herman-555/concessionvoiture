@@ -188,16 +188,61 @@ class Commande {
         return [$conditions === [] ? '' : ' AND ' . implode(' AND ', $conditions), $parametres];
     }
 
-    public function changerStatut(int $commandeId, string $statut): bool
+    public function changerStatut(int $commandeId, string $statut, int $userId): bool
     {
-        if (!in_array($statut, ['validated', 'cancelled'], true)) {
+        $transitions = [
+            'draft' => ['validated', 'cancelled'],
+            'validated' => ['delivered'],
+        ];
+        if (!in_array($statut, ['validated', 'cancelled', 'delivered'], true)) {
             return false;
         }
-        $requete = $this->app->get('db')->prepare(
-            "UPDATE commande SET statut = :statut WHERE id = :id AND statut = 'draft'"
-        );
-        $requete->execute(['statut' => $statut, 'id' => $commandeId]);
-        return $requete->rowCount() > 0;
+
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $lecture = $db->prepare('SELECT statut FROM commande WHERE id = :id');
+            $lecture->execute(['id' => $commandeId]);
+            $statutPrecedent = $lecture->fetchColumn();
+            if ($statutPrecedent === false
+                || !in_array($statut, $transitions[$statutPrecedent] ?? [], true)) {
+                $db->rollBack();
+                return false;
+            }
+
+            $miseAJour = $db->prepare(
+                'UPDATE commande SET statut = :statut WHERE id = :id AND statut = :statut_precedent'
+            );
+            $miseAJour->execute([
+                'statut' => $statut,
+                'id' => $commandeId,
+                'statut_precedent' => $statutPrecedent,
+            ]);
+            if ($miseAJour->rowCount() !== 1) {
+                $db->rollBack();
+                return false;
+            }
+
+            $historique = $db->prepare(
+                'INSERT INTO HistoriqueCommande
+                    (commande_id, statut_precedent, statut_nouveau, user_id, created_at)
+                 VALUES (:commande_id, :statut_precedent, :statut_nouveau, :user_id, date("now"))'
+            );
+            $historique->execute([
+                'commande_id' => $commandeId,
+                'statut_precedent' => $statutPrecedent,
+                'statut_nouveau' => $statut,
+                'user_id' => $userId,
+            ]);
+
+            $db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     public function setStatut($statut) {

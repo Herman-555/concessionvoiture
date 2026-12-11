@@ -42,11 +42,11 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 2026-12-05 |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | Terminé | 2026-12-08|
 | 3 | Tri, recherche et filtres | Terminé| 2026-12-05|
 | 4 | Formulaires complets | Terminé| 2026-12-05 |
 | 5 | Suppression logique et suppression définitive | Terminé| 2026-12-05 |
-| 6 | Tableau de bord | À faire | … |
+| 6 | Tableau de bord | Terminé | 2026-12-11|
 | 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur | Terminé| 2026-12-05|
 | 9 | Design finalisé | À faire | … |
@@ -156,10 +156,10 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
+| Commandes du jour | [x] | 2026-12-11 | ETU 1 |
+| Chiffre d'affaires | [x] | 2026-12-11 | ETU 1 |
+| Commandes en attente | [x] | 2026-12-11 | ETU 1 |
+| Choix de la période | [x] | 2026-12-11 | ETU 1 |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
@@ -168,7 +168,17 @@
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+-- Current indicators ignore the selected period and exclude future orders.
+SELECT
+    COUNT(DISTINCT CASE WHEN c.date_commande <= :date_limite_total THEN c.id END) AS nombre_commandes,
+    COUNT(DISTINCT CASE WHEN c.date_commande = :date_du_jour THEN c.id END) AS commandes_du_jour,
+    COUNT(DISTINCT CASE WHEN c.statut = 'draft'
+                              AND c.date_commande <= :date_limite_attente THEN c.id END) AS commandes_en_attente,
+    COALESCE(SUM(CASE WHEN c.statut IN ('validated', 'delivered')
+                           AND c.date_commande <= :date_limite_ca
+                      THEN l.quantite * l.prix_unitaire END), 0) AS chiffre_affaires
+FROM commande c
+LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 ```
 
 ---

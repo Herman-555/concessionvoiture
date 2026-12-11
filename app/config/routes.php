@@ -47,6 +47,9 @@ Flight::route('POST /voitures/create', [VoitureCreationController::class, 'enreg
 Flight::route('GET /voitures/@id/edit', [VoitureController::class, 'formulaireModification']);
 Flight::route('POST /voitures/@id/edit', [VoitureController::class, 'modifier']);
 Flight::route('GET /corbeille', [CorbeilleController::class, 'afficher']);
+Flight::route('GET /corbeille/membres', [UtilisateurController::class, 'corbeille']);
+Flight::route('POST /corbeille/membres/@id/restaurer', [UtilisateurController::class, 'restaurer']);
+Flight::route('POST /corbeille/membres/@id/supprimer-definitivement', [UtilisateurController::class, 'supprimerDefinitivement']);
 Flight::route('POST /voitures/@id/supprimer', [CorbeilleController::class, 'supprimer']);
 Flight::route('POST /corbeille/@id/restaurer', [CorbeilleController::class, 'restaurer']);
 Flight::route('POST /corbeille/@id/supprimer-definitivement', [CorbeilleController::class, 'supprimerDefinitivement']);

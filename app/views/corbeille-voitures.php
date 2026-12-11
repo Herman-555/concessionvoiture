@@ -52,12 +52,14 @@
                                   style="display:inline">
                                 <button type="submit">Restaurer</button>
                             </form>
-                            <form method="post"
-                                  action="/corbeille/<?= (int) $voiture['id'] ?>/supprimer-definitivement"
-                                  style="display:inline"
-                                  onsubmit="return confirm('Supprimer définitivement cette voiture et son historique de prix ?')">
-                                <button type="submit">Supprimer définitivement</button>
-                            </form>
+                            <?php if (($currentUser['role'] ?? '') === 'directeur'): ?>
+                                <form method="post"
+                                      action="/corbeille/<?= (int) $voiture['id'] ?>/supprimer-definitivement"
+                                      style="display:inline"
+                                      onsubmit="return confirm('Supprimer définitivement cette voiture et son historique de prix ?')">
+                                    <button type="submit">Supprimer définitivement</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

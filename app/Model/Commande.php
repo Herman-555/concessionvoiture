@@ -48,7 +48,7 @@ class Commande {
         $requete = $this->app->get('db')->prepare(
             'SELECT c.id, c.date_commande, c.statut
              FROM commande c
-             WHERE c.user_id = :user_id ' . $where . '
+             WHERE c.user_id = :user_id AND c.supprime_le IS NULL ' . $where . '
              ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         );
         $requete->execute($parametres);
@@ -80,7 +80,7 @@ class Commande {
              FROM commande c
              LEFT JOIN ligne_commande lc ON lc.commande_id = c.id
              LEFT JOIN voiture v ON v.id = lc.voiture_id
-             WHERE c.id = :commande_id' . $filtreUtilisateur . '
+             WHERE c.id = :commande_id AND c.supprime_le IS NULL' . $filtreUtilisateur . '
              ORDER BY lc.id ASC'
         );
         $requete->execute($parametres);
@@ -172,7 +172,7 @@ class Commande {
                     u.nom AS client_nom, u.email AS client_email
              FROM commande c
              JOIN users u ON u.id = c.user_id
-             WHERE 1 = 1 ' . $where . '
+             WHERE c.supprime_le IS NULL ' . $where . '
              ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         );
         $requete->execute($parametres);

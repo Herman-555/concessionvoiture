@@ -32,6 +32,7 @@ $estActif = static fn (string $prefixe): bool => $cheminNav === $prefixe || str_
                 <?php endif; ?>
                 <?php if ($roleNav === 'directeur'): ?>
                     <a href="/utilisateurs" <?= $estActif('/utilisateurs') ? 'aria-current="page"' : '' ?>>Utilisateurs</a>
+                    <a href="/corbeille/membres" <?= $estActif('/corbeille/membres') ? 'aria-current="page"' : '' ?>>Corbeille des membres</a>
             | <a href="/admin/journal">Journal d’audit</a>
         <?php endif; ?>
         </nav>

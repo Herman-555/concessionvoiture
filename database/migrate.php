@@ -28,6 +28,7 @@ if ($fresh) {
 
 Flight::set('config', $config);
 Flight::set('auth.config', $config['auth']);
+Flight::set('mail.config', $config['mail']);
 $pdo = require PROJECT_ROOT . '/app/config/services.php';
 
 if ($fresh && !$unlinked) {
@@ -48,6 +49,9 @@ $files = [
     PROJECT_ROOT . '/sql/schema.sql',
     PROJECT_ROOT . '/sql/seed.sql',
 ];
+$migrations = glob(PROJECT_ROOT . '/database/migrations/*.sql') ?: [];
+sort($migrations, SORT_STRING);
+$files = array_merge($files, $migrations);
 
 foreach ($files as $file) {
     if (!is_file($file)) {
@@ -108,6 +112,12 @@ $pdo->exec(
     )"
 );
 $pdo->exec('CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id, purpose)');
+
+$pdo->exec(
+    "INSERT INTO type_action (nom_action)
+     SELECT 'Restauration'
+     WHERE NOT EXISTS (SELECT 1 FROM type_action WHERE nom_action = 'Restauration')"
+);
 
 $historiqueCommandeExiste = $pdo->query(
     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'HistoriqueCommande'"

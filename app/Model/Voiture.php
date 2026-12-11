@@ -347,6 +347,7 @@ class Voiture
 
             $details = ($libelle ?? ('Voiture #' . $id)) . ' restaurée depuis la corbeille.';
             $this->journaliser($base, $id, 'restauration', $details, $userId, $auteur);
+            (new AuditLog($base))->insertAuditLog('Restauration', $details, $userId);
             $base->commit();
             return true;
         } catch (\Throwable $exception) {

@@ -136,7 +136,7 @@ final class AuthService
             . 'FROM users u '
             . 'LEFT JOIN user_roles ur ON ur.user_id = u.id '
             . 'LEFT JOIN roles r ON r.id = ur.role_id '
-            . 'WHERE u.email = :email'
+            . 'WHERE u.email = :email AND u.supprime_le IS NULL'
         );
         $query->execute(['email' => $email]);
         $user = $query->fetch();
@@ -455,7 +455,7 @@ final class AuthService
             . 'LEFT JOIN user_roles ur ON ur.user_id = u.id '
             . 'LEFT JOIN roles r ON r.id = ur.role_id '
             . 'WHERE s.token_hash = :token_hash AND s.user_id = :user_id '
-            . 'AND s.revoked_at IS NULL AND s.expires_at > :now AND u.email_verified_at IS NOT NULL'
+            . 'AND s.revoked_at IS NULL AND s.expires_at > :now AND u.email_verified_at IS NOT NULL AND u.supprime_le IS NULL'
         );
         $query->execute([
             'token_hash' => hash('sha256', $token),

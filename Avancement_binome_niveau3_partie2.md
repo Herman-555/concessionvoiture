@@ -37,7 +37,7 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Corbeille et restauration | À faire | … |
-| 2 | Alertes du tableau de bord | À faire | … |
+| 2 | Alertes du tableau de bord | Terminée | 2026-12-11 |
 | 3 | Préférences de l'utilisateur | À faire | … |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
@@ -69,21 +69,39 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 2026-12-11 | ETU 1 |
+| Alerte de commandes en retard | [x] | 2026-12-11 | ETU 1 |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 2026-12-11 | ETU 1 |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 2026-12-11 | ETU 1 |
+| Calcul des alertes réalisé côté base de données | [x] | 2026-12-11 | ETU 1 |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : seuil fixe de 2 voitures ou moins; le stock courant est la somme des variations de la table `stock`.
+- Critère d'une commande en retard : date limite dépassée pour un draft (48 h après sa création) ou un validated (7 jours après validation). Un bouton « Livrer » fait passer la commande à delivered et retire son échéance; cancelled et delivered ne déclenchent pas d'alerte.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT v.id, ma.nom AS marque, mo.nom AS modele, v.couleur,
+       COALESCE(sc.quantite, 0) AS stock
+FROM voiture v
+JOIN modele mo ON mo.id = v.modele_id
+JOIN marque ma ON ma.id = mo.marque_id
+LEFT JOIN stock_courant sc ON sc.voiture_id = v.id
+WHERE v.supprime_le IS NULL AND COALESCE(sc.quantite, 0) <= 2
+ORDER BY stock ASC, ma.nom, mo.nom, v.id;
+```
+
+**Requête SQL des commandes en retard :**
+
+```sql
+SELECT id, statut, date_limite
+FROM commande
+WHERE statut IN ('draft', 'validated')
+  AND date_limite IS NOT NULL
+  AND date_limite < CURRENT_TIMESTAMP
+ORDER BY date_limite, id;
 ```
 
 ---
@@ -192,7 +210,7 @@ Une ligne par séance de travail.
 | Membre | Principales contributions |
 |---|---|
 | Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 2 (ETU 2) | … |    
 
 ---
 

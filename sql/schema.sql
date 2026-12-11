@@ -93,12 +93,30 @@ CREATE TABLE IF NOT EXISTS voiture (
     modele_id   INTEGER NOT NULL,
     couleur     TEXT NOT NULL,
     prix        REAL NOT NULL,
-    stock       INTEGER NOT NULL,
     kilometrage INTEGER NOT NULL,
     etat        TEXT NOT NULL CHECK (etat IN ('neuf', 'occasion')),
     supprime_le TEXT NULL,
     FOREIGN KEY (modele_id) REFERENCES modele(id) ON DELETE RESTRICT
 );
+
+CREATE TABLE IF NOT EXISTS stock (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    voiture_id INTEGER NOT NULL,
+    variation  INTEGER NOT NULL CHECK (variation <> 0),
+    motif      TEXT NOT NULL,
+    user_id    INTEGER NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (voiture_id) REFERENCES voiture(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_stock_voiture_date
+    ON stock(voiture_id, created_at DESC, id DESC);
+
+CREATE VIEW IF NOT EXISTS stock_courant AS
+    SELECT voiture_id, SUM(variation) AS quantite
+    FROM stock
+    GROUP BY voiture_id;
 
 CREATE TABLE IF NOT EXISTS voiture_prix_historique (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -126,18 +144,38 @@ create table if not exists commande(
     date_commande date not null,
     user_id integer not null,
     statut TEXT NOT NULL CHECK (statut IN ('draft', 'validated', 'delivered', 'cancelled')),
+    date_limite DATETIME NULL,
     foreign key (user_id) references users(id) on delete restrict
 ); 
+CREATE INDEX IF NOT EXISTS idx_commande_statut_echeance
+    ON commande(statut, date_limite);
 CREATE TABLE IF NOT EXISTS HistoriqueCommande (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     commande_id INTEGER NOT NULL,
     statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
     statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
     user_id INTEGER NOT NULL,
-    created_at DATE NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
 );
+
+-- Migration SQLite à exécuter une seule fois sur une base existante.
+-- SQLite ne permet pas de modifier le type déclaré d'une colonne avec ALTER COLUMN;
+-- les valeurs DATE existantes sont converties au format datetime ci-dessous.
+ALTER TABLE HistoriqueCommande ADD COLUMN date_limite DATETIME NULL;
+UPDATE HistoriqueCommande
+SET created_at = datetime(created_at),
+    date_limite = CASE statut_nouveau
+        WHEN 'draft' THEN datetime(created_at, '+48 hours')
+        WHEN 'validated' THEN datetime(created_at, '+7 days')
+        WHEN 'delivered' THEN NULL
+        WHEN 'cancelled' THEN NULL
+    END;
+
+CREATE INDEX IF NOT EXISTS idx_historique_commande_echeance
+    ON HistoriqueCommande(commande_id, created_at DESC, id DESC, date_limite);
+
 create table if not exists ligne_commande(
     id integer primary key autoincrement,
     commande_id integer not null,

@@ -36,11 +36,14 @@ INSERT OR IGNORE INTO modele (id, nom, annee_sortie, marque_id, categorie_id) VA
 INSERT OR IGNORE INTO modele_specs_moteur (id, modele_id, carburant, cylindree, puissance_ch, nombre_cylindres, transmission) VALUES
     (1, 1, 'Essence', 2.5, 203, 4, 'Automatique');
 
-INSERT OR IGNORE INTO voiture (id, modele_id, couleur, prix, stock, kilometrage, etat, supprime_le) VALUES
-    (1, 1, 'Noir', 25000.00, 10, 0, 'neuf', NULL);
+INSERT OR IGNORE INTO voiture (id, modele_id, couleur, prix, kilometrage, etat, supprime_le) VALUES
+    (1, 1, 'Noir', 25000.00, 0, 'neuf', NULL);
+
+INSERT OR IGNORE INTO stock (id, voiture_id, variation, motif, user_id, created_at) VALUES
+    (1, 1, 10, 'Stock initial', 1, datetime('now'));
 
 INSERT OR IGNORE INTO voiture_prix_historique (id, voiture_id, prix, created_at) VALUES
-    (1, 1, 25000.00, CURRENT_TIMESTAMP),
+    (1, 1, 25000.00, datetime('now')),
     (2, 1, 24000.00, datetime('now', '-1 month'));
 
 INSERT OR IGNORE INTO journal_actions_voiture (id, voiture_id, action, details, user_id, auteur) VALUES

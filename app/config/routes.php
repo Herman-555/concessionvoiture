@@ -14,6 +14,7 @@ use App\Controller\ModeleController;
 use App\Controller\MarqueController;
 use App\Controller\UtilisateurController;
 use App\Controller\CommandeController;
+use App\Controller\TableauDeBordController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
 Flight::route('GET /', [AuthController::class, 'loginForm']);
@@ -67,5 +68,6 @@ Flight::route('POST /mes-commandes/@id/modifier', [CommandeController::class, 'm
 Flight::route('GET /gestion-commandes', [CommandeController::class, 'gestionCommandes']);
 Flight::route('POST /gestion-commandes/@id/valider', [CommandeController::class, 'validerCommande']);
 Flight::route('POST /gestion-commandes/@id/annuler', [CommandeController::class, 'annulerCommande']);
+Flight::route('GET /tableau-de-bord', [TableauDeBordController::class, 'afficher']);
 
 Flight::map('notFound', [new ErrorController(Flight::app()), 'notFound']);

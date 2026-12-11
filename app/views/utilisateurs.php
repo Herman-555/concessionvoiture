@@ -16,10 +16,15 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestion des utilisateurs</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Liste des utilisateurs</h1>
+    
+    <main class="container app-main">
+<h1>Liste des utilisateurs</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p><a href="/utilisateurs/create">Créer un utilisateur</a></p>
 
@@ -41,7 +46,8 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
     <p id="chargement-recherche" role="status" aria-live="polite" hidden>Recherche en cours…</p>
     <p id="erreur-recherche" role="alert" hidden>Erreur : la recherche a échoué. Réessayez.</p>
 
-    <table>
+    <div class="table-wrap">
+<table>
         <thead>
             <tr>
                 <th>ID<a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'id', 'ordre' => 'ASC'])) ?>">↑</a><a href="<?= htmlspecialchars($queryBase(['page' => $page, 'tri' => 'id', 'ordre' => 'DESC'])) ?>">↓</a></th>
@@ -79,8 +85,11 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
             <?php endforeach; ?>
         </tbody>
     </table>
+</div>
 
-    <p>Page <?= (int) $page ?> sur <?= (int) $nombrespages ?></p>
+    <div class="pagination">
+        <p>Page <?= (int) $page ?> sur <?= (int) $nombrespages ?></p>
+        <nav aria-label="Pagination">
     <?php if ($page > 1): ?>
         <a href="<?= htmlspecialchars($queryBase(['page' => $page - 1])) ?>">Précédent</a>
     <?php endif; ?>
@@ -89,9 +98,15 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
     <?php endif; ?>
     <?php for ($i = 1; $i <= $nombrespages; $i++): ?>
         <?php if ($i == 1 || $i == $nombrespages || ($i >= $page - 2 && $i <= $page + 2)): ?>
-            <a href="<?= htmlspecialchars($queryBase(['page' => $i])) ?>"><?= $i ?></a>
+            <?php if ($i === $page): ?>
+                <span aria-current="page"><?= $i ?></span>
+            <?php else: ?>
+                <a href="<?= htmlspecialchars($queryBase(['page' => $i])) ?>"><?= $i ?></a>
+            <?php endif; ?>
         <?php endif; ?>
     <?php endfor; ?>
+        </nav>
+    </div>
 
     <script>
         let delai;
@@ -127,5 +142,6 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
             }, 600);
         });
     </script>
+    </main>
 </body>
 </html>

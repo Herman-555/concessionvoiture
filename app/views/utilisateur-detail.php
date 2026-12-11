@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Détail utilisateur #<?= (int) $utilisateur['id'] ?></title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Utilisateur #<?= (int) $utilisateur['id'] ?></h1>
+    
+    <main class="container app-main">
+<h1>Utilisateur #<?= (int) $utilisateur['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>
         <a href="/utilisateurs">← Retour vers la liste</a> |
@@ -27,5 +32,6 @@
         <dt>Téléphone</dt><dd><?= htmlspecialchars((string) $utilisateur['telephone']) ?></dd>
         <dt>Rôle</dt><dd><?= htmlspecialchars((string) $utilisateur['role']) ?></dd>
     </dl>
+    </main>
 </body>
 </html>

@@ -81,4 +81,39 @@ foreach ($files as $file) {
     }
 }
 
+$userColumns = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if ($userColumns !== [] && !in_array('email_verified_at', $userColumns, true)) {
+    $pdo->exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT NULL');
+}
+
+$backfillMarker = 'email_verification_existing_accounts';
+$backfillCheck = $pdo->prepare('SELECT 1 FROM migrations_sql WHERE fichier = :fichier');
+$backfillCheck->execute(['fichier' => $backfillMarker]);
+if (!$backfillCheck->fetchColumn() && $userColumns !== []) {
+    $pdo->exec('UPDATE users SET email_verified_at = CURRENT_TIMESTAMP WHERE email_verified_at IS NULL');
+    $pdo->prepare('INSERT INTO migrations_sql (fichier) VALUES (:fichier)')
+        ->execute(['fichier' => $backfillMarker]);
+}
+
+$pdo->exec(
+    "CREATE TABLE IF NOT EXISTS email_verifications (
+        token_hash TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        purpose TEXT NOT NULL CHECK (purpose IN ('signup', 'email_change')),
+        expires_at INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (user_id, purpose),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )"
+);
+$pdo->exec('CREATE INDEX IF NOT EXISTS idx_email_verifications_user ON email_verifications(user_id, purpose)');
+
+$auditColumns = $pdo->query('PRAGMA table_info(AuditLog)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if ($auditColumns !== [] && !in_array('created_at', $auditColumns, true)) {
+    $pdo->exec('ALTER TABLE AuditLog ADD COLUMN created_at TEXT');
+    $pdo->exec("UPDATE AuditLog SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL OR created_at = ''");
+    fwrite(STDOUT, "Colonne created_at ajoutée à AuditLog.\n");
+}
+
 fwrite(STDOUT, "Connexion à la base fonctionnelle; migrations à jour.\n");

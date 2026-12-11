@@ -31,6 +31,29 @@ final class AuthController
         $this->app->render('auth/signup');
     }
 
+    public function verifyEmail(): void
+    {
+        $token = (string) ($this->app->request()->query->token ?? '');
+        $verified = $this->auth->verifierAdresseEmail($token);
+        $this->app->render('auth/message', [
+            'message' => $verified
+                ? 'Adresse e-mail vérifiée. Vous pouvez vous connecter.'
+                : 'Ce lien de vérification est invalide ou expiré. Vous pouvez en demander un nouveau.',
+        ]);
+    }
+
+    public function resendVerificationForm(): void
+    {
+        $this->app->render('auth/resend-verification');
+    }
+
+    public function resendVerification(): void
+    {
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->renvoyerLienVerification((string) ($data->email ?? ''));
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
     public function forgotForm(): void
     {
         $this->app->render('auth/forgot-password');
@@ -81,7 +104,7 @@ final class AuthController
     }
 
     public function forgotPassword(): void
-    {
+{
         $data = $this->app->request()->data;
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 
@@ -115,6 +138,61 @@ final class AuthController
             return;
         }
         $this->app->render('auth/account', ['user' => $user]);
+    }
+
+    public function updateProfile(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        if (array_key_exists('role', $data) || array_key_exists('role_id', $data)) {
+            $this->app->json([
+                'ok' => false,
+                'message' => 'Le rôle ne peut pas être modifié depuis le profil.',
+                'errors' => ['role' => 'Ce champ n’est pas accepté.'],
+            ], 422);
+            return;
+        }
+
+        $resultat = $this->auth->modifierProfil(
+            (int) $user['id'],
+            (string) ($data['nom'] ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function requestEmailChange(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->demanderChangementEmail(
+            (int) $user['id'],
+            (string) ($data->email ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function changePassword(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->changerMotDePasse(
+            (int) $user['id'],
+            (string) ($data->ancien_password ?? ''),
+            (string) ($data->password ?? ''),
+            (string) ($data->confirm_password ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
     }
 
     public function session(): void

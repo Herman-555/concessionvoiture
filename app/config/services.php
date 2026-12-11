@@ -40,7 +40,8 @@ try {
 
     $auth = Flight::get('config')['auth'];
     $jwt = new App\Service\JwtService($auth['jwt_secret'], $auth['jwt_ttl'], $auth['issuer']);
-    $authService = new App\Service\AuthService($pdo, $jwt, $auth);
+    $mailer = new App\Service\Mailer(Flight::get('mail.config'));
+    $authService = new App\Service\AuthService($pdo, $jwt, $auth, $mailer);
     $authMiddleware = new App\Middleware\AuthMiddleware(Flight::app(), $authService);
 
     Flight::set('jwt', $jwt);

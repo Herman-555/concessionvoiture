@@ -67,13 +67,13 @@ final class UtilisateurController
         }
 
         if (!ctype_digit($id) || (int) $id < 1) {
-            $this->app->json(['ok' => false, 'message' => 'Identifiant invalide.'], 404);
+            $this->app->notFound();
             return;
         }
 
         $utilisateur = $this->modele()->obtenirParId((int) $id);
         if (!$utilisateur) {
-            $this->app->json(['ok' => false, 'message' => 'Utilisateur introuvable.'], 404);
+            $this->app->notFound();
             return;
         }
 
@@ -242,7 +242,8 @@ final class UtilisateurController
                 $valeurs['nom'],
                 $email,
                 $valeurs['telephone'],
-                (int) $valeurs['role_id']
+                (int) $valeurs['role_id'],
+                (int) $currentUser['id']
             );
             Flash::definir('L’utilisateur a été modifié.');
             $this->app->redirect('/utilisateurs/' . $targetId);

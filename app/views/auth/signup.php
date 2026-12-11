@@ -30,4 +30,5 @@
     <p data-form-message aria-live="polite" role="status"></p>
 </form>
 <p>Déjà inscrit ? <a href="/login">Se connecter</a></p>
+<p>Compte créé mais adresse non vérifiée ? <a href="/resend-verification">Renvoyer le lien de vérification</a></p>
 <?php require __DIR__ . '/_end.php'; ?>

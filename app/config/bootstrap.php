@@ -20,6 +20,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $config = require __DIR__ . '/app.php';
 Flight::set('config', $config);
 Flight::set('auth.config', $config['auth']);
+Flight::set('mail.config', $config['mail']);
 Flight::set('flight.views.path', PROJECT_ROOT . '/app/views');
 
 require __DIR__ . '/services.php';

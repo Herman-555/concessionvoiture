@@ -1,4 +1,6 @@
 <?php
+declare(strict_types=1);
+
 namespace App\Model;
 use flight\Engine;
 class Commande {
@@ -31,6 +33,218 @@ class Commande {
     public function getStatut() {
         return $this->statut;
     }
+
+    public function obtenirPourUtilisateur(int $userId, string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
+    {
+        $colonnesTri = [
+            'id' => 'c.id',
+            'date_commande' => 'c.date_commande',
+            'statut' => 'c.statut',
+        ];
+        $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
+        $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
+        [$where, $parametres] = $this->construireFiltres($filtres, false);
+        $parametres['user_id'] = $userId;
+        $requete = $this->app->get('db')->prepare(
+            'SELECT c.id, c.date_commande, c.statut
+             FROM commande c
+             WHERE c.user_id = :user_id ' . $where . '
+             ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
+        );
+        $requete->execute($parametres);
+
+        return $requete->fetchAll();
+    }
+
+    public function obtenirDetailsPourUtilisateur(int $commandeId, int $userId): ?array
+    {
+        $requete = $this->app->get('db')->prepare(
+            'SELECT c.id, c.date_commande, c.statut,
+                    lc.id AS ligne_id, lc.quantite, lc.prix_unitaire,
+                    v.id AS voiture_id, v.couleur
+             FROM commande c
+             LEFT JOIN ligne_commande lc ON lc.commande_id = c.id
+             LEFT JOIN voiture v ON v.id = lc.voiture_id
+             WHERE c.id = :commande_id AND c.user_id = :user_id
+             ORDER BY lc.id ASC'
+        );
+        $requete->execute(['commande_id' => $commandeId, 'user_id' => $userId]);
+        $resultats = $requete->fetchAll();
+        if ($resultats === []) {
+            return null;
+        }
+
+        $commande = [
+            'id' => (int) $resultats[0]['id'],
+            'date_commande' => $resultats[0]['date_commande'],
+            'statut' => $resultats[0]['statut'],
+            'lignes' => [],
+        ];
+        foreach ($resultats as $ligne) {
+            if ($ligne['ligne_id'] !== null) {
+                $commande['lignes'][] = [
+                    'voiture_id' => (int) $ligne['voiture_id'],
+                    'couleur' => $ligne['couleur'],
+                    'quantite' => (int) $ligne['quantite'],
+                    'prix_unitaire' => (float) $ligne['prix_unitaire'],
+                ];
+            }
+        }
+
+        return $commande;
+    }
+
+    public function modifierPourUtilisateur(int $commandeId, int $userId, string $date, array $lignes): bool
+    {
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $exists = $db->prepare('SELECT 1 FROM commande WHERE id = :id AND user_id = :user_id');
+            $exists->execute(['id' => $commandeId, 'user_id' => $userId]);
+            if ($exists->fetchColumn() === false) {
+                $db->rollBack();
+                return false;
+            }
+            $update = $db->prepare('UPDATE commande SET date_commande = :date_commande WHERE id = :id AND user_id = :user_id');
+            $update->execute(['date_commande' => $date, 'id' => $commandeId, 'user_id' => $userId]);
+            $delete = $db->prepare('DELETE FROM ligne_commande WHERE commande_id = :commande_id');
+            $delete->execute(['commande_id' => $commandeId]);
+            $insert = $db->prepare(
+                'INSERT INTO ligne_commande (commande_id, voiture_id, quantite, prix_unitaire)
+                 VALUES (:commande_id, :voiture_id, :quantite, :prix_unitaire)'
+            );
+            foreach ($lignes as $ligne) {
+                $insert->execute([
+                    'commande_id' => $commandeId,
+                    'voiture_id' => $ligne->getVoitureId(),
+                    'quantite' => $ligne->getQuantite(),
+                    'prix_unitaire' => $ligne->getPrixUnitaire(),
+                ]);
+            }
+            $db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            $db->rollBack();
+            throw $exception;
+        }
+    }
+
+    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
+    {
+        $colonnesTri = [
+            'id' => 'c.id',
+            'client' => 'u.nom',
+            'date_commande' => 'c.date_commande',
+            'statut' => 'c.statut',
+        ];
+        $colonneTri = $colonnesTri[$tri] ?? $colonnesTri['date_commande'];
+        $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
+
+        [$where, $parametres] = $this->construireFiltres($filtres, true);
+        $requete = $this->app->get('db')->prepare(
+            'SELECT c.id, c.date_commande, c.statut, c.user_id,
+                    u.nom AS client_nom, u.email AS client_email
+             FROM commande c
+             JOIN users u ON u.id = c.user_id
+             WHERE 1 = 1 ' . $where . '
+             ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
+        );
+        $requete->execute($parametres);
+        return $requete->fetchAll();
+    }
+
+    public function obtenirCategories(): array
+    {
+        return $this->app->get('db')->query('SELECT id, nom FROM categorie ORDER BY nom')->fetchAll();
+    }
+
+    /** @return array{0:string,1:array<string,mixed>} */
+    private function construireFiltres(array $filtres, bool $avecClient): array
+    {
+        $conditions = [];
+        $parametres = [];
+        $recherche = trim((string) ($filtres['recherche'] ?? ''));
+        if ($recherche !== '') {
+            $champs = $avecClient ? 'u.nom LIKE :recherche OR u.email LIKE :recherche' : '1 = 0';
+            $conditions[] = '(' . $champs . ' OR c.statut LIKE :recherche_statut OR c.date_commande LIKE :recherche_date)';
+            $parametres['recherche'] = '%' . $recherche . '%';
+            $parametres['recherche_statut'] = '%' . $recherche . '%';
+            $parametres['recherche_date'] = '%' . $recherche . '%';
+        }
+        if (($filtres['statut'] ?? '') !== '') {
+            $conditions[] = 'c.statut = :statut';
+            $parametres['statut'] = (string) $filtres['statut'];
+        }
+        foreach (['date_min' => '>=', 'date_max' => '<='] as $nom => $operateur) {
+            if (($filtres[$nom] ?? '') !== '') {
+                $conditions[] = 'c.date_commande ' . $operateur . ' :' . $nom;
+                $parametres[$nom] = (string) $filtres[$nom];
+            }
+        }
+        if (($filtres['categorie_id'] ?? '') !== '') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM ligne_commande lc JOIN voiture v ON v.id = lc.voiture_id JOIN modele mo ON mo.id = v.modele_id WHERE lc.commande_id = c.id AND mo.categorie_id = :categorie_id)';
+            $parametres['categorie_id'] = (int) $filtres['categorie_id'];
+        }
+        return [$conditions === [] ? '' : ' AND ' . implode(' AND ', $conditions), $parametres];
+    }
+
+    public function changerStatut(int $commandeId, string $statut, int $userId): bool
+    {
+        $transitions = [
+            'draft' => ['validated', 'cancelled'],
+            'validated' => ['delivered'],
+        ];
+        if (!in_array($statut, ['validated', 'cancelled', 'delivered'], true)) {
+            return false;
+        }
+
+        $db = $this->app->get('db');
+        $db->beginTransaction();
+        try {
+            $lecture = $db->prepare('SELECT statut FROM commande WHERE id = :id');
+            $lecture->execute(['id' => $commandeId]);
+            $statutPrecedent = $lecture->fetchColumn();
+            if ($statutPrecedent === false
+                || !in_array($statut, $transitions[$statutPrecedent] ?? [], true)) {
+                $db->rollBack();
+                return false;
+            }
+
+            $miseAJour = $db->prepare(
+                'UPDATE commande SET statut = :statut WHERE id = :id AND statut = :statut_precedent'
+            );
+            $miseAJour->execute([
+                'statut' => $statut,
+                'id' => $commandeId,
+                'statut_precedent' => $statutPrecedent,
+            ]);
+            if ($miseAJour->rowCount() !== 1) {
+                $db->rollBack();
+                return false;
+            }
+
+            $historique = $db->prepare(
+                'INSERT INTO HistoriqueCommande
+                    (commande_id, statut_precedent, statut_nouveau, user_id, created_at)
+                 VALUES (:commande_id, :statut_precedent, :statut_nouveau, :user_id, date("now"))'
+            );
+            $historique->execute([
+                'commande_id' => $commandeId,
+                'statut_precedent' => $statutPrecedent,
+                'statut_nouveau' => $statut,
+                'user_id' => $userId,
+            ]);
+
+            $db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function setStatut($statut) {
         $this->statut = $statut;
     }

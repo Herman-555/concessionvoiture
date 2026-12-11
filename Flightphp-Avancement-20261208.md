@@ -42,14 +42,14 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 2026-12-05 |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 2 | Commandes et lignes de commande | Terminé | 2026-12-08|
 | 3 | Tri, recherche et filtres | Terminé| 2026-12-05|
 | 4 | Formulaires complets | Terminé| 2026-12-05 |
 | 5 | Suppression logique et suppression définitive | Terminé| 2026-12-05 |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
+| 6 | Tableau de bord | Terminé | 2026-12-11|
+| 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur | Terminé| 2026-12-05|
-| 9 | Design finalisé | À faire | … |
+| 9 | Design finalisé | Bloqué | 2026-12-11|
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -156,10 +156,10 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
+| Commandes du jour | [x] | 2026-12-11 | ETU 1 |
+| Chiffre d'affaires | [x] | 2026-12-11 | ETU 1 |
+| Commandes en attente | [x] | 2026-12-11 | ETU 1 |
+| Choix de la période | [x] | 2026-12-11 | ETU 1 |
 | Graphique d'évolution adapté à la donnée | [ ] | … | … |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
@@ -168,19 +168,29 @@
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+-- Current indicators ignore the selected period and exclude future orders.
+SELECT
+    COUNT(DISTINCT CASE WHEN c.date_commande <= :date_limite_total THEN c.id END) AS nombre_commandes,
+    COUNT(DISTINCT CASE WHEN c.date_commande = :date_du_jour THEN c.id END) AS commandes_du_jour,
+    COUNT(DISTINCT CASE WHEN c.statut = 'draft'
+                              AND c.date_commande <= :date_limite_attente THEN c.id END) AS commandes_en_attente,
+    COALESCE(SUM(CASE WHEN c.statut IN ('validated', 'delivered')
+                           AND c.date_commande <= :date_limite_ca
+                      THEN l.quantite * l.prix_unitaire END), 0) AS chiffre_affaires
+FROM commande c
+LEFT JOIN ligne_commande l ON l.commande_id = c.id;
 ```
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
-- [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
+- [x] Modification du nom et de l'e-mail
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
+- [x] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** On envoie une requête avec `role=directeur` et `role_id=2` au profil : le serveur répond `422` et le nom, l'e-mail et le rôle du compte restent inchangés. Il vérifie aussi la modification du nom et de l'e-mail, le rejet d'un ancien mot de passe incorrect, puis le changement et l'utilisation du nouveau mot de passe.
 
 ---
 
@@ -244,6 +254,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Prérequis (Auth & Squelette) | Assistant IA (IDE) | Générer la base FlightPHP, le service JWT, l'inscription/connexion et la protection par rôles | Relecture du code (`AuthService`, `JwtService`, `AuthMiddleware`) et tests manuels sur `/login`, `/signup`, `/account` | Adaptation du flux de réinitialisation sans serveur mail (vérification par e-mail + téléphone), renommage des tables et du cookie en `concession_voiture_auth` |
 | Étapes 1, 3, 4, 5, 8 (Catalogue, filtres, corbeille, journal) | Assistant IA (IDE) | Corriger `VoitureCreationController`, ajouter l'édition, la journalisation globale, le CRUD utilisateurs et les wireframes | Exécution des parcours sur le serveur local, contrôle des droits par rôle et lecture des journaux dans `var/app.log` | Correction du passage des arguments à `AuthMiddleware`, ajout des colonnes `user_id`/`auteur` à `journal_actions_voiture`, ajout de `_nav.php` et `errors/403.php` |
 | Prérequis & Étape 10 (Base SQLite, README, bilan) | Antigravity (Assistant IA) | Identifier les points fragiles du niveau 1, créer `sql/schema.sql` et `sql/seed.sql`, nettoyer `README.md`, benchmarker la recherche (10 000 lignes) et compléter le suivi | Exécution de `php database/migrate.php --fresh`, test direct en SQLite mémoire (`PRAGMA foreign_keys = ON`) et script de mesure sur 10 000 voitures (`5,75 ms`) | Ajout d'un repli `DROP TABLE` dans `migrate.php --fresh` lorsque `unlink()` échoue sous Windows (fichier verrouillé par l'IDE), suppression des 3 anciens scripts `sql/2026-*.sql` |
+| Étape 7 (Profil et paramètres) | Assistant IA (Codex) | Ajouter la modification du profil et du mot de passe, avec protection contre la modification du rôle | `php -l` sur les fichiers PHP modifiés et `php tests/profile_test.php` (test HTTP avec base SQLite temporaire) | Routes `/account/profile` et `/account/password`, validation serveur, formulaires sur `/account` et test d'injection de champs rôle |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 

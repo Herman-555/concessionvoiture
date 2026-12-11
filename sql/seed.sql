@@ -8,11 +8,11 @@ INSERT OR IGNORE INTO roles (id, nom) VALUES
     (4, 'responsable financier');
 
 -- 4 comptes de test (mot de passe : password123)
-INSERT OR IGNORE INTO users (id, nom, email, password, telephone) VALUES
-    (1, 'Directeur Test', 'directeur@concession.com', '$2y$10$EoEEPqIXds4QGH1EAsll0eLy6pdKKzg0J37VzD4GF47yFOvjy7kw2', '0340000001'),
-    (2, 'Gestionnaire Test', 'gestionnaire@concession.com', '$2y$10$5bnRzQ25DJ9nqxLMCwCg0em5tgB6FWL7cvYuNUDOeYqBA4DdLxo3W', '0340000002'),
-    (3, 'Responsable Financier Test', 'financier@concession.com', '$2y$10$ky0rRItJah3RsKxVE6atSO.rVM9NdKEH7L3IeFIpgDdFEJKIkZf4S', '0340000003'),
-    (4, 'Membre Test', 'membre@concession.com', '$2y$10$QjbmzYwTrsse9Tu8c.9t0..1W2.7Xd8m17SBl4eg.eYCdg6I.Hi4G', '0340000004');
+INSERT OR IGNORE INTO users (id, nom, email, email_verified_at, password, telephone) VALUES
+    (1, 'Directeur Test', 'directeur@concession.com', CURRENT_TIMESTAMP, '$2y$10$EoEEPqIXds4QGH1EAsll0eLy6pdKKzg0J37VzD4GF47yFOvjy7kw2', '0340000001'),
+    (2, 'Gestionnaire Test', 'gestionnaire@concession.com', CURRENT_TIMESTAMP, '$2y$10$5bnRzQ25DJ9nqxLMCwCg0em5tgB6FWL7cvYuNUDOeYqBA4DdLxo3W', '0340000002'),
+    (3, 'Responsable Financier Test', 'financier@concession.com', CURRENT_TIMESTAMP, '$2y$10$ky0rRItJah3RsKxVE6atSO.rVM9NdKEH7L3IeFIpgDdFEJKIkZf4S', '0340000003'),
+    (4, 'Membre Test', 'membre@concession.com', CURRENT_TIMESTAMP, '$2y$10$QjbmzYwTrsse9Tu8c.9t0..1W2.7Xd8m17SBl4eg.eYCdg6I.Hi4G', '0340000004');
 
 INSERT OR IGNORE INTO user_roles (user_id, role_id) VALUES
     (1, 2),

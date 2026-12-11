@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     nom       TEXT NOT NULL,
     email     TEXT NOT NULL UNIQUE,
+    email_verified_at TEXT NULL,
     password  TEXT NOT NULL,
     telephone TEXT NOT NULL
 );
@@ -143,16 +144,41 @@ CREATE INDEX IF NOT EXISTS idx_journal_actions_voiture
 CREATE INDEX IF NOT EXISTS idx_journal_actions_cree_le
     ON journal_actions_voiture(cree_le DESC, id DESC);
 
-create table if not exists type_action(
+create table type_action(
     id integer primary key,
-    nom_action varchar(50) not null unique
+    nom_action varchar(50)
 );
-create table if not exists AuditLog(
+create table AuditLog(
     id integer primary key autoincrement,
     description_log varchar(255),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     id_type_action integer not null,
-    id_user integer null,
-    foreign key(id_type_action) references type_action(id) on delete restrict,
-    foreign key(id_user) references users(id) on delete set null
+    foreign key(id_type_action) references type_action(id) on delete restrict
 );
+alter table AuditLog add column id_user integer null;
+alter table AuditLog add column created_at date;
+
+create table HistoriqueCommande(
+    id integer primary key autoincrement,
+    commande_id integer not null,
+    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
+    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
+    user_id integer not null,
+    created_at date not null,
+    foreign key (commande_id) references commande(id) on delete cascade,
+    foreign key (user_id) references users(id) on delete restrict
+);
+
+-- Jetons de vérification d'inscription et de changement d'adresse e-mail.
+CREATE TABLE IF NOT EXISTS email_verifications (
+    token_hash TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    email      TEXT NOT NULL UNIQUE,
+    purpose    TEXT NOT NULL CHECK (purpose IN ('signup', 'email_change')),
+    expires_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (user_id, purpose),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_verifications_user
+    ON email_verifications(user_id, purpose);

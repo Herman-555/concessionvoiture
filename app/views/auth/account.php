@@ -2,6 +2,10 @@
 <h2>Mon compte</h2>
 <p>Bonjour <?= htmlspecialchars((string) $user['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.</p>
 <p><?= htmlspecialchars((string) $user['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+<p>Adresse e-mail : <?= !empty($user['email_verified_at']) ? 'vérifiée' : 'en attente de vérification' ?></p>
+<?php if (!empty($user['pending_email'])): ?>
+    <p>Nouvelle adresse en attente de confirmation : <?= htmlspecialchars((string) $user['pending_email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+<?php endif; ?>
 <p>Rôle : <?= htmlspecialchars((string) $user['role'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
 <section aria-labelledby="profil-titre">
     <h3 id="profil-titre">Modifier mon profil</h3>
@@ -11,12 +15,20 @@
             <input id="nom" name="nom" type="text" maxlength="120" required value="<?= htmlspecialchars((string) $user['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
             <span data-error-for="nom" aria-live="polite"></span>
         </div>
+        <button type="submit">Enregistrer le profil</button>
+        <p data-form-message aria-live="polite" role="status"></p>
+    </form>
+</section>
+<section aria-labelledby="email-titre">
+    <h3 id="email-titre">Changer mon adresse e-mail</h3>
+    <p>La nouvelle adresse remplacera l’actuelle après confirmation du lien reçu. L’adresse actuelle reste active jusque-là.</p>
+    <form action="/account/email-change" method="post" data-ajax-form>
         <div class="field">
-            <label for="email">E-mail</label>
-            <input id="email" name="email" type="email" maxlength="254" required value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <label for="new-email">Nouvelle adresse e-mail</label>
+            <input id="new-email" name="email" type="email" maxlength="254" autocomplete="email" required>
             <span data-error-for="email" aria-live="polite"></span>
         </div>
-        <button type="submit">Enregistrer le profil</button>
+        <button type="submit">Envoyer le lien de confirmation</button>
         <p data-form-message aria-live="polite" role="status"></p>
     </form>
 </section>

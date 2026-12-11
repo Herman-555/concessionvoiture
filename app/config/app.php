@@ -22,7 +22,17 @@ return [
         'jwt_secret' => $env('JWT_SECRET', ''),
         'jwt_ttl' => (int) $env('JWT_TTL_SECONDS', '1800'),
         'issuer' => $env('JWT_ISSUER', 'concession-voiture'),
-        'app_url' => rtrim($env('APP_URL', 'http://localhost:8000'), '/'),
+        'app_url' => rtrim($env('APP_URL', 'http://localhost:8080'), '/'),
         'environment' => $env('APP_ENV', 'development'),
+    ],
+    'mail' => [
+        'transport' => $env('MAIL_TRANSPORT', $env('APP_ENV', 'development') === 'development' ? 'log' : 'smtp'),
+        'host' => $env('MAIL_HOST', ''),
+        'port' => (int) $env('MAIL_PORT', '587'),
+        'username' => $env('MAIL_USERNAME', ''),
+        'password' => $env('MAIL_PASSWORD', ''),
+        'encryption' => $env('MAIL_ENCRYPTION', 'tls'),
+        'from_address' => $env('MAIL_FROM_ADDRESS', 'no-reply@localhost'),
+        'from_name' => $env('MAIL_FROM_NAME', 'Concession Voiture'),
     ],
 ];

@@ -30,12 +30,12 @@ document.addEventListener('submit', async (event) => {
         if (message) {
             message.textContent = (result && result.message) ? result.message : 'Une erreur est survenue.';
         }
+        if (result && result.redirect) {
+            window.location.assign(result.redirect);
+            return;
+        }
         if (response.ok && result) {
-            if (result.redirect) {
-                window.location.assign(result.redirect);
-            } else {
-                form.reset();
-            }
+            form.reset();
         }
     } catch {
         if (message) message.textContent = 'Impossible de joindre le serveur. Réessayez.';

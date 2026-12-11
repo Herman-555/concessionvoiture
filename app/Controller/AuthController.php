@@ -31,6 +31,29 @@ final class AuthController
         $this->app->render('auth/signup');
     }
 
+    public function verifyEmail(): void
+    {
+        $token = (string) ($this->app->request()->query->token ?? '');
+        $verified = $this->auth->verifierAdresseEmail($token);
+        $this->app->render('auth/message', [
+            'message' => $verified
+                ? 'Adresse e-mail vérifiée. Vous pouvez vous connecter.'
+                : 'Ce lien de vérification est invalide ou expiré. Vous pouvez en demander un nouveau.',
+        ]);
+    }
+
+    public function resendVerificationForm(): void
+    {
+        $this->app->render('auth/resend-verification');
+    }
+
+    public function resendVerification(): void
+    {
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->renvoyerLienVerification((string) ($data->email ?? ''));
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
     public function forgotForm(): void
     {
         $this->app->render('auth/forgot-password');
@@ -136,8 +159,21 @@ final class AuthController
 
         $resultat = $this->auth->modifierProfil(
             (int) $user['id'],
-            (string) ($data['nom'] ?? ''),
-            (string) ($data['email'] ?? '')
+            (string) ($data['nom'] ?? '')
+        );
+        $this->app->json($resultat['body'], $resultat['status']);
+    }
+
+    public function requestEmailChange(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+        $data = $this->app->request()->data;
+        $resultat = $this->auth->demanderChangementEmail(
+            (int) $user['id'],
+            (string) ($data->email ?? '')
         );
         $this->app->json($resultat['body'], $resultat['status']);
     }

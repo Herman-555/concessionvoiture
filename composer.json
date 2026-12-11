@@ -3,7 +3,8 @@
     "description": "Application web de concession voiture avec FlightPHP",
     "type": "project",
     "require": {
-        "flightphp/core": "^3.10"
+        "flightphp/core": "^3.10",
+        "phpmailer/phpmailer": "^7.5"
     },
     "autoload": {
         "psr-4": {

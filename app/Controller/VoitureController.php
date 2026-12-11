@@ -71,14 +71,14 @@ final class VoitureController
         }
 
         if (!ctype_digit($id) || (int) $id < 1) {
-            $this->app->json(['ok' => false, 'message' => 'Identifiant invalide.'], 404);
+            $this->app->notFound();
             return;
         }
 
         $modele = $this->modele();
         $voiture = $modele->obtenirDetailVoiture((int) $id);
         if (!$voiture) {
-            $this->app->json(['ok' => false, 'message' => 'Voiture introuvable.'], 404);
+            $this->app->notFound();
             return;
         }
 

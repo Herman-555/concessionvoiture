@@ -1,6 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><title>Modifier la commande</title></head><body>
+<html lang="fr"><head><meta charset="UTF-8"><title>Modifier la commande</title>    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+</head><body>
 <?php require __DIR__ . '/_nav.php'; ?>
+
+    <main class="container app-main">
 <h1>Modifier la commande #<?= (int) $commande['id'] ?></h1>
 <form method="post" action="/mes-commandes/<?= (int) $commande['id'] ?>/modifier" onsubmit="this.querySelector('button[type=submit]').disabled=true">
 <?php if (!empty($erreurs)): ?><p role="alert">Corrigez les champs indiqués.</p><?php endif; ?>
@@ -28,4 +33,6 @@ document.querySelector('#ajouter-ligne').addEventListener('click', () => {
  l.querySelector('input[name$="[quantite]"]').value='1';
  const b=document.createElement('button'); b.type='button'; b.textContent='Supprimer cette ligne'; b.onclick=()=>l.remove(); l.appendChild(b); c.appendChild(l);
 });
-</script></body></html>
+</script>
+    </main>
+</body></html>

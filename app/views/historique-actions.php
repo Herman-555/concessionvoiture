@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Historique des actions</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Historique des actions sur les voitures</h1>
+    
+    <main class="container app-main">
+<h1>Historique des actions sur les voitures</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>
         <a href="/voitures">Liste des voitures</a>
@@ -41,7 +46,8 @@
     <?php if (!$actions): ?>
         <p role="status">Aucune action enregistrée.</p>
     <?php else: ?>
-        <table>
+        <div class="table-wrap">
+<table>
             <thead>
                 <tr>
                     <th>Date</th>
@@ -79,15 +85,21 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+</div>
 
+        <div class="pagination">
         <p>Page <?= (int) $page ?> sur <?= (int) $nombrePages ?></p>
+        <nav aria-label="Pagination">
         <?php $filtreQuery = $action !== '' ? '&action=' . rawurlencode($action) : ''; ?>
         <?php if ($page > 1): ?>
             <a href="/historique?page=<?= (int) $page - 1 ?><?= $filtreQuery ?>">Précédent</a>
         <?php endif; ?>
         <?php if ($page < $nombrePages): ?>
             <a href="/historique?page=<?= (int) $page + 1 ?><?= $filtreQuery ?>">Suivant</a>
-        <?php endif; ?>
+                </nav>
+    </div>
     <?php endif; ?>
+    <?php endif; ?>
+    </main>
 </body>
 </html>

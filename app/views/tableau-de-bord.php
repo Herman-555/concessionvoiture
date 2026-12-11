@@ -4,10 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Tableau de bord</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <main>
+    <main class="container app-main">
         <h1>Tableau de bord</h1>
 
         <?php if ($erreurs !== []): ?>
@@ -43,7 +46,8 @@
         <?php if ($periodes === []): ?>
             <p>Aucune commande sur cette période.</p>
         <?php else: ?>
-            <table>
+            <div class="table-wrap">
+<table>
                 <thead><tr><th>Période</th><th>Commandes</th><th>En attente</th><th>Chiffre d'affaires</th></tr></thead>
                 <tbody>
                     <?php foreach ($periodes as $periode): ?>
@@ -56,6 +60,7 @@
                     <?php endforeach; ?>
                 </tbody>
             </table>
+</div>
         <?php endif; ?>
     </main>
 </body>

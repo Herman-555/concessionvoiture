@@ -11,6 +11,7 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
         'recherche' => $filtres['recherche'] ?? '',
         'modele_id' => $filtres['modele_id'] ?? '',
         'etat' => $filtres['etat'] ?? '',
+        'stock_bas' => $filtres['stock_bas'] ?? '',
     ], $extra);
     return '/voitures?' . http_build_query(array_filter($params, static fn ($v) => $v !== '' && $v !== null));
 };
@@ -46,11 +47,13 @@ $queryBase = static function (array $extra = []) use ($limit, $tri, $ordre, $fil
         <input type="hidden" name="tri" value="<?= htmlspecialchars($tri) ?>">
         <input type="hidden" name="ordre" value="<?= htmlspecialchars($ordre) ?>">
         <input type="hidden" name="limit" value="<?= (int) $limit ?>">
+        <?php if (($filtres['stock_bas'] ?? '') === '1'): ?><input type="hidden" name="stock_bas" value="1"><?php endif; ?>
         <input name="recherche" placeholder="Rechercher..." value="<?= htmlspecialchars($filtres['recherche']) ?>">
         <select name="modele_id"><option value="">Tous les modèles</option><?php foreach ($modeles as $modele): ?><option value="<?= (int) $modele['id'] ?>" <?= (string) $filtres['modele_id'] === (string) $modele['id'] ? 'selected' : '' ?>><?= htmlspecialchars($modele['nom']) ?></option><?php endforeach; ?></select>
         <select name="etat"><option value="">Tous les états</option><option value="neuf" <?= $filtres['etat'] === 'neuf' ? 'selected' : '' ?>>Neuf</option><option value="occasion" <?= $filtres['etat'] === 'occasion' ? 'selected' : '' ?>>Occasion</option></select>
         <noscript><button type="submit">Filtrer</button></noscript>
     </form>
+    <?php if (($filtres['stock_bas'] ?? '') === '1'): ?><p class="filter-context">Filtre actif : stock bas (<?= \App\Model\Voiture::SEUIL_STOCK_BAS ?> voitures ou moins). <a href="/voitures">Effacer le filtre</a></p><?php endif; ?>
     <p id="chargement-recherche" role="status" aria-live="polite" hidden>Recherche en cours…</p>
     <p id="erreur-recherche" role="alert" hidden>Erreur : la recherche a échoué. Réessayez.</p>
     <div class="table-wrap">

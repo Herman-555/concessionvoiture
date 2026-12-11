@@ -42,6 +42,26 @@
             </ul>
         </section>
 
+        <section class="dashboard-alerts" aria-labelledby="alertes-titre">
+            <h2 id="alertes-titre">Alertes</h2>
+            <ul>
+                <li>
+                    <div class="dashboard-alert-copy">
+                        <strong><span aria-hidden="true"><?= $alertes['stock_bas'] === 0 ? '✓' : '⚠' ?></span> Stock bas</strong>
+                        <p><?= $alertes['stock_bas'] ?> voiture(s) avec un stock de <?= \App\Model\Voiture::SEUIL_STOCK_BAS ?> ou moins.</p>
+                    </div>
+                    <a href="/voitures?stock_bas=1">Voir les voitures concernées</a>
+                </li>
+                <li>
+                    <div class="dashboard-alert-copy">
+                        <strong><span aria-hidden="true"><?= $alertes['commandes_retard'] === 0 ? '✓' : '⚠' ?></span> Commandes en retard</strong>
+                        <p><?= $alertes['commandes_retard'] ?> commande(s) draft depuis plus de 48 h ou validated depuis plus de 7 jours.</p>
+                    </div>
+                    <a href="/gestion-commandes?retard=1">Voir les commandes concernées</a>
+                </li>
+            </ul>
+        </section>
+
         <h2>Commandes par <?= htmlspecialchars($groupement, ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($periodes === []): ?>
             <p>Aucune commande sur cette période.</p>

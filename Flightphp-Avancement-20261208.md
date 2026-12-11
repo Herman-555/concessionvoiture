@@ -48,7 +48,7 @@
 | 6 | Tableau de bord | Terminé | 2026-12-11|
 | 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur | Terminé| 2026-12-05|
-| 9 | Design finalisé | Bloqué | 2026-12-11|
+| 9 | Design finalisé | En cours | 2026-12-11|
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---
@@ -275,7 +275,7 @@ Une ligne par séance de travail.
 | 2026-12-05 (matin) | 5 h | Initialisation du squelette FlightPHP (`bb9bb3b`, `0bc52a8`), configuration SQLite/env, authentification complète JWT/session, hachage des mots de passe et limitation de tentatives (`035f01d`, `97b9a26`) | Module métier voitures, filtres et gestion des utilisateurs | Adaptation du flux de test et de réinitialisation sans envoi d'e-mail |
 | 2026-12-05 (après-midi) | 2 h | Ajout du catalogue véhicules (`categorie`, `marque`, `modele`, `modele_specs_moteur`, `voiture`, `voiture_prix_historique`), liste paginée/filtrée/triée, détail, création marque/modèle/voiture et corbeille (`6789ba5`) | Réparation du merge, édition de voiture, historique global et contrôle des rôles | Conflit de merge sur la branche `liste` (PR #1 annulée via `dc14335` puis réintégrée via PR #2 `08d6924`) |
 | 2026-12-07 | 9 h | Correction de `VoitureCreationController`, ajout de la modification de voiture et du journal global d'actions (`54aa5af`), CRUD utilisateurs pour `directeur`, barre `_nav.php`, page `403`, `wireframes.md` et `diagramme.png` (`e06fe73`, merge `main` `288676c`) | Étapes 2 (commandes), 6 (tableau de bord), 7 (profil), 9 (design) et mise à jour des tests | Erreur d'arguments sur `AuthMiddleware` dans `VoitureCreationController`, table `journal_actions_voiture` absente avant migration, warnings `session_start()` sous `C:\xampp\tmp` |
-| 2026-12-08 | 1 h | Consolidation SQL dans `sql/schema.sql` et `sql/seed.sql`, ajout de `--fresh` dans `database/migrate.php`, nettoyage du `README.md`, test de charge 10 000 lignes (`5,75 ms`) et audit des points fragiles niveau 1 | Corriger les points fragiles listés (CSRF, `tests/auth_test.php`, `modele-specifications.php`) puis démarrer les étapes 2, 6, 7 et 9 | Verrouillage de `var/concession_voiture.db` sur Windows empêchant `unlink()` (contourné par `DROP TABLE` dans `migrate.php --fresh`) |
+| 2026-12-08 | 1 h | Consolidation SQL dans `sql/schema.sql` et `sql/seed.sql`, ajout de `--fresh` dans `database/migrate.php`, nettoyage du `README.md`, test de charge 10 000 lignes (`5,75 ms`) et audit des points fragiles niveau 1 | Corriger les points fragiles listés (CSRF, `tests/auth_test.php`, `modele-specifications.php`) puis démarrer les étapes 2, 6, 7 et 9 |  |
 
 ---
 

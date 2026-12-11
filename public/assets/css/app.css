@@ -138,6 +138,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .app-main section[aria-label^="Indicateurs"] li { padding: .85rem 1rem; border-radius: 9px; background: #f4f6f8; color: var(--muted); }
 .app-main section[aria-label^="Indicateurs"] li strong { display: block; margin-top: .25rem; color: var(--navy); font-size: 1.45rem; font-variant-numeric: tabular-nums; }
 .app-main section[aria-label^="Indicateurs"] + h2 { margin-top: .8rem; }
+.dashboard-alerts { border-top: 3px solid var(--accent) !important; }
+.dashboard-alerts h2 { margin: 0 0 .7rem; color: var(--navy); font-size: 1.15rem; }
+.dashboard-alerts ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.dashboard-alerts li { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: #f8fafb; }
+.dashboard-alert-copy { min-width: 0; }
+.dashboard-alert-copy strong { color: var(--navy); }
+.dashboard-alert-copy strong span { display: inline-block; min-width: 1.5rem; color: var(--accent); }
+.dashboard-alert-copy p { margin: .2rem 0 0; color: var(--muted); font-size: .88rem; }
+.dashboard-alerts li > a { flex: 0 0 auto; font-weight: 600; }
+.filter-context { margin: -.2rem 0 0; padding: .6rem .8rem; border-left: 3px solid var(--accent); border-radius: 4px; background: #fff; color: var(--muted); }
 .dashboard-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; }
 .dashboard-chart { min-width: 0; padding: 1.05rem 1.15rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .chart-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
@@ -232,6 +242,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .app-main > #filtres-utilisateurs { grid-template-columns: minmax(0, 1fr); }
   .app-main table th, .app-main table td { padding: .52rem .58rem; font-size: .84rem; }
   .app-main section[aria-label^="Indicateurs"] ul { grid-template-columns: 1fr; }
+  .dashboard-alerts ul { grid-template-columns: 1fr; }
+  .dashboard-alerts li { align-items: flex-start; flex-direction: column; }
   .app-main > #filtres, .app-main > #filtres-utilisateurs { grid-template-columns: 1fr; }
   .pagination { gap: .65rem; padding: .8rem; }
   .pagination nav { gap: .35rem; }

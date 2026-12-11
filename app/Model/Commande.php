@@ -168,7 +168,7 @@ class Commande {
 
         [$where, $parametres] = $this->construireFiltres($filtres, true);
         $requete = $this->app->get('db')->prepare(
-            'SELECT c.id, c.date_commande, c.statut, c.user_id,
+            'SELECT c.id, c.date_commande, c.statut, c.date_limite, c.user_id,
                     u.nom AS client_nom, u.email AS client_email
              FROM commande c
              JOIN users u ON u.id = c.user_id
@@ -211,6 +211,9 @@ class Commande {
             $conditions[] = 'EXISTS (SELECT 1 FROM ligne_commande lc JOIN voiture v ON v.id = lc.voiture_id JOIN modele mo ON mo.id = v.modele_id WHERE lc.commande_id = c.id AND mo.categorie_id = :categorie_id)';
             $parametres['categorie_id'] = (int) $filtres['categorie_id'];
         }
+        if (($filtres['retard'] ?? '') === '1') {
+            $conditions[] = "c.statut IN ('draft', 'validated') AND c.date_limite IS NOT NULL AND c.date_limite < CURRENT_TIMESTAMP";
+        }
         return [$conditions === [] ? '' : ' AND ' . implode(' AND ', $conditions), $parametres];
     }
 
@@ -236,8 +239,39 @@ class Commande {
                 return false;
             }
 
+            $lignesADecompter = [];
+            if ($statut === 'validated') {
+                $lignes = $db->prepare(
+                    'SELECT voiture_id, SUM(quantite) AS quantite
+                     FROM ligne_commande
+                     WHERE commande_id = :commande_id
+                     GROUP BY voiture_id'
+                );
+                $lignes->execute(['commande_id' => $commandeId]);
+                $lignesADecompter = $lignes->fetchAll();
+
+                $stockDisponible = $db->prepare(
+                    'SELECT COALESCE(SUM(variation), 0)
+                     FROM stock WHERE voiture_id = :voiture_id'
+                );
+                foreach ($lignesADecompter as $ligne) {
+                    $stockDisponible->execute(['voiture_id' => (int) $ligne['voiture_id']]);
+                    if ((int) $stockDisponible->fetchColumn() < (int) $ligne['quantite']) {
+                        $db->rollBack();
+                        return false;
+                    }
+                }
+            }
+
+            $expressionDateLimite = match ($statut) {
+                'draft' => "datetime('now', '+48 hours')",
+                'validated' => "datetime('now', '+7 days')",
+                default => 'NULL',
+            };
             $miseAJour = $db->prepare(
-                'UPDATE commande SET statut = :statut WHERE id = :id AND statut = :statut_precedent'
+                'UPDATE commande
+                 SET statut = :statut, date_limite = ' . $expressionDateLimite . '
+                 WHERE id = :id AND statut = :statut_precedent'
             );
             $miseAJour->execute([
                 'statut' => $statut,
@@ -249,15 +283,30 @@ class Commande {
                 return false;
             }
 
+            if ($statut === 'validated') {
+                $mouvementStock = $db->prepare(
+                    'INSERT INTO stock (voiture_id, variation, motif, user_id)
+                     VALUES (:voiture_id, :variation, :motif, :user_id)'
+                );
+                foreach ($lignesADecompter as $ligne) {
+                    $mouvementStock->execute([
+                        'voiture_id' => (int) $ligne['voiture_id'],
+                        'variation' => -(int) $ligne['quantite'],
+                        'motif' => 'Commande #' . $commandeId . ' validée',
+                        'user_id' => $userId,
+                    ]);
+                }
+            }
+
             $historique = $db->prepare(
                 'INSERT INTO HistoriqueCommande
-                    (commande_id, statut_precedent, statut_nouveau, user_id, created_at)
-                 VALUES (:commande_id, :statut_precedent, :statut_nouveau, :user_id, CURRENT_DATE)'
+                    (commande_id, statut_precedent, statut_nouveau, user_id, created_at, date_limite)
+                 SELECT id, :statut_precedent, statut, :user_id, CURRENT_TIMESTAMP, date_limite
+                 FROM commande WHERE id = :commande_id'
             );
             $historique->execute([
                 'commande_id' => $commandeId,
                 'statut_precedent' => $statutPrecedent,
-                'statut_nouveau' => $statut,
                 'user_id' => $userId,
             ]);
 
@@ -276,11 +325,16 @@ class Commande {
     }
     public function insertCommandes(){
         $pdo = $this->app->get('db');
-        $stmt = $pdo->prepare('INSERT INTO commande (date_commande, user_id, statut) VALUES (:date_commande, :user_id, :statut)');
+        $stmt = $pdo->prepare(
+            "INSERT INTO commande (date_commande, user_id, statut, date_limite)
+             VALUES (:date_commande, :user_id, :statut,
+                     CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END)"
+        );
         $stmt->execute([
             'date_commande' => $this->date_commande,
             'user_id' => $this->user_id,
-            'statut' => $this->statut
+            'statut' => $this->statut,
+            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
         ]);
         $this->id = (int) $pdo->lastInsertId();
 

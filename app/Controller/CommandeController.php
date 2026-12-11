@@ -179,7 +179,11 @@ class CommandeController
 
     public function gestionCommandes(): void
     {
-        $currentUser = $this->app->get('authMiddleware')->exigerRole('gestionnaire', 'directeur');
+        $retardSeul = (string) ($this->app->request()->query['retard'] ?? '') === '1';
+        $roles = $retardSeul
+            ? ['gestionnaire', 'directeur', 'responsable financier']
+            : ['gestionnaire', 'directeur'];
+        $currentUser = $this->app->get('authMiddleware')->exigerRole(...$roles);
         if ($currentUser === null) { return; }
         [$tri, $ordre] = $this->lireTri(['id', 'client', 'date_commande', 'statut'], 'date_commande');
         $filtres = $this->lireFiltres();
@@ -207,9 +211,12 @@ class CommandeController
             $this->app->redirect('/gestion-commandes');
             return;
         }
+        $messageErreur = $statut === 'validated'
+            ? 'Stock insuffisant, commande introuvable ou déjà traitée.'
+            : 'Commande introuvable ou déjà traitée.';
         Flash::definir($ok
             ? ($statut === 'validated' ? 'Commande validée.' : 'Commande annulée.')
-            : 'Commande introuvable ou déjà traitée.', $ok ? 'succes' : 'erreur');
+            : $messageErreur, $ok ? 'succes' : 'erreur');
         $this->app->redirect('/gestion-commandes');
     }
 
@@ -239,6 +246,7 @@ class CommandeController
             'statut' => in_array(($requete['statut'] ?? ''), $statuts, true) ? (string) $requete['statut'] : '',
             'date_min' => (string) ($requete['date_min'] ?? ''), 'date_max' => (string) ($requete['date_max'] ?? ''),
             'categorie_id' => ctype_digit((string) ($requete['categorie_id'] ?? '')) ? (string) $requete['categorie_id'] : '',
+            'retard' => (string) ($requete['retard'] ?? '') === '1' ? '1' : '',
         ];
     }
 

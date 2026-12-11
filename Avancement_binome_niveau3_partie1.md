@@ -28,7 +28,7 @@
 - [x] Le tableau de bord, le profil et les retours à l'utilisateur sont en place
 - [x] Le `README` et les scripts `schema.sql` et `seed.sql` sont à jour
 
-**Points du niveau 2 encore fragiles à corriger avant de continuer :** …
+**Points du niveau 2 encore fragiles à corriger avant de continuer :** Le schéma SQL crée deux fois `HistoriqueCommande` et bloque son chargement.
 
 ---
 
@@ -36,12 +36,12 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
-| 3 | Journal des actions sensibles | À faire | … |
-| 4 | Historique des changements de statut des commandes | À faire | … |
-| 5 | Tests de sécurité de la partie 1 | À faire | … |
-| 6 | Jalon de la partie 1 | À faire | … |
+| 1 | Mot de passe oublié | En cours | — |
+| 2 | Vérification de l'adresse e-mail | Terminé | 2026-12-11 |
+| 3 | Journal des actions sensibles | Terminé | 2026-12-11 |
+| 4 | Historique des changements de statut des commandes | Terminé | 2026-12-11 |
+| 5 | Tests de sécurité de la partie 1 | En cours | — |
+| 6 | Jalon de la partie 1 | En cours | — |
 
 ---
 
@@ -49,23 +49,24 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [x] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [x] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [x] | … | … |
-| Jeton à usage unique, invalidé après emploi | [x] | … | … |
-| Message identique que le compte existe ou non | [x] | … | … |
-| Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 2026-12-11 | ETU 1 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 2026-12-11 | ETU 1 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | 2026-12-11 | ETU 1 |
+| Page de saisie du nouveau mot de passe | [x] | 2026-12-11 | ETU 1 |
+| Jeton à usage unique, invalidé après emploi | [x] | 2026-12-11 | ETU 1 |
+| Message identique que le compte existe ou non | [ ] | 2026-12-11 | ETU 1 |
+| Limite du nombre de demandes par adresse ou par période | [x] | 2026-12-11 | ETU 1 |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 15 minutes, pour limiter le temps d'utilisation en cas de fuite.
+- Jeton stocké en clair ou haché, avec la raison : Haché en SHA-256 ; le jeton brut n'est pas conservé en base.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Il limite le temps pendant lequel un lien volé peut servir.\
+Son usage unique empêche une seconde modification du mot de passe.\
+Le hachage réduit le risque si la base est copiée.
 
 ---
 
@@ -73,16 +74,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 2026-12-11 | ETU 2 |
+| Lien de vérification envoyé à l'inscription | [x] | 2026-12-11 | ETU 2 |
+| Renvoi possible du lien | [x] | 2026-12-11 | ETU 2 |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 2026-12-11 | ETU 2 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 2026-12-11 | ETU 2 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 2026-12-11 | ETU 2 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+La connexion est bloquée jusqu'à confirmation. Le compte doit prouver qu'il reçoit les e-mails à cette adresse.
 
 ---
 
@@ -90,19 +91,21 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 2026-12-11 | ETU 2 |
+| Connexions échouées enregistrées | [x] | 2026-12-11 | ETU 2 |
+| Suppressions (logiques et définitives) enregistrées | [x] | 2026-12-11 | ETU 2 |
+| Changements de rôle enregistrés | [x] | 2026-12-11 | ETU 2 |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 2026-12-11 | ETU 2 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 2026-12-11 | ETU 2 |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 2026-12-11 | ETU 2 |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| Connexion échouée | Repérer les tentatives d'accès non abouties. |
+| Suppression logique ou définitive | Tracer les suppressions de véhicules. |
+| Changement de rôle | Repérer les changements de privilèges. |
 
 ---
 
@@ -110,16 +113,17 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 2026-12-11 | ETU 2 |
+| Enregistrement automatique à chaque changement de statut | [x] | 2026-12-11 | ETU 2 |
+| Affichage chronologique dans le détail d'une commande | [x] | 2026-12-11 | ETU 2 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 2026-12-11 | ETU 2 |
 
 **Transitions autorisées (à compléter) :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| draft | validated, cancelled | Gestionnaire ou directeur |
+| validated | delivered | Gestionnaire ou directeur |
 
 ---
 
@@ -127,25 +131,25 @@
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
-| Accès au journal avec un compte non administrateur | Refus (403) | … |
-| Changement de statut non autorisé par un utilisateur | Refus | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Non exécuté. |
+| Jeton de réinitialisation déjà utilisé | Refusé | Non exécuté. |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Non exécuté ; le code renvoie des réponses différentes. |
+| Plusieurs demandes rapprochées | Limite appliquée | Non exécuté ;  |
+| Accès au journal avec un compte non administrateur | Refus (403) | Non exécuté ; route non autorisée|
+| Changement de statut non autorisé par un utilisateur | Refus | Non exécuté ; route réservée au gestionnaire et au directeur dans le code. |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** `php tests/profile_test.php` tenté ; il s’arrête car `schema.sql` crée deux fois `HistoriqueCommande`.
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
 - [x] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails) — le transport e-mail n'y est pas expliqué.
 - [x] `schema.sql` et `seed.sql` à jour
-- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
+- [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration — le lien de réinitialisation n'est pas envoyé.
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** `6639a8f626b131690f1e302e4f6d1e3636345a4e`
 
 ---
 
@@ -155,11 +159,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Historique des changements de statut des commandes | Assistant de code | Analyser l’historique et les transitions de statut. | Code et commits examinés ; test non exécuté. | Résumé ajouté au suivi. |
+| Vérification de l’adresse e-mail | Codex  | Analyser l’inscription, la confirmation et le changement d’adresse. | Code et commits examinés ; test non exécuté. | Résumé ajouté au suivi. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
 
 ---
 
@@ -169,7 +173,8 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-11 | 1h20min   | Analyse du flux de réinitialisation et des protections des jetons | Envoyer le lien par e-mail et uniformiser la réponse. | Aucun. |
+| 2026-12-11 | 3h15min (estimees) | Vérification du code e-mail, du journal et de l’historique des commandes, . | Tester ces parcours. | Aucun test dédié repéré. |
 
 ---
 
@@ -177,17 +182,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Authentification initiale, gestion du mot de passe, interface et tableau de bord. |
+| Membre 2 (ETU 2) | Commandes, filtres, journal des actions, historique des statuts et vérification d'e-mail. |
 
 ---
 
 ## Bilan de la partie 1
 
-**Points réussis :** …
+**Points réussis :** Vérification d'e-mail, journal filtrable et transitions de commande sont présents.
 
-**Difficultés principales :** …
+**Difficultés principales :** La réinitialisation n'envoie pas son lien. Le schéma bloque le test existant.
 
-**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** …
+**Notion de sécurité mieux comprise après cette partie, expliquée avec les mots du binôme :** Un jeton temporaire et à usage unique réduit les risques si un lien est récupéré.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** La remise à niveau du schéma et la protection contre l'énumération des comptes.

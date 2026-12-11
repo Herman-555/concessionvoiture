@@ -51,7 +51,7 @@
         </div>
 
         <div>
-            <label for="stock">Stock</label>
+            <label for="stock">Stock initial</label>
             <input
                 id="stock"
                 name="stock"

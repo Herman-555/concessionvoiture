@@ -130,12 +130,116 @@ if ($historiqueCommandeExiste === false) {
             statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
             statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
             user_id INTEGER NOT NULL,
-            created_at DATE NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            date_limite DATETIME NULL,
             FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
             FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
         )"
     );
     fwrite(STDOUT, "Table HistoriqueCommande créée.\n");
+}
+
+$colonnesHistoriqueCommande = $pdo->query('PRAGMA table_info(HistoriqueCommande)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if (!in_array('date_limite', $colonnesHistoriqueCommande, true)) {
+    $pdo->exec('ALTER TABLE HistoriqueCommande ADD COLUMN date_limite DATETIME NULL');
+    $pdo->exec(
+        "UPDATE HistoriqueCommande
+         SET created_at = datetime(created_at),
+             date_limite = CASE statut_nouveau
+                 WHEN 'draft' THEN datetime(created_at, '+48 hours')
+                 WHEN 'validated' THEN datetime(created_at, '+7 days')
+                 WHEN 'delivered' THEN NULL
+                 WHEN 'cancelled' THEN NULL
+             END"
+    );
+    fwrite(STDOUT, "Colonne date_limite ajoutée à HistoriqueCommande.\n");
+}
+$pdo->exec('UPDATE HistoriqueCommande SET created_at = datetime(created_at)');
+$pdo->exec(
+    'CREATE INDEX IF NOT EXISTS idx_historique_commande_echeance ' .
+    'ON HistoriqueCommande(commande_id, created_at DESC, id DESC, date_limite)'
+);
+
+$colonnesCommande = $pdo->query('PRAGMA table_info(commande)')->fetchAll(PDO::FETCH_COLUMN, 1);
+if ($colonnesCommande !== [] && !in_array('date_limite', $colonnesCommande, true)) {
+    $pdo->exec('ALTER TABLE commande ADD COLUMN date_limite DATETIME NULL');
+    $pdo->exec(
+        "UPDATE commande
+         SET date_limite = CASE statut
+             WHEN 'draft' THEN datetime(COALESCE(
+                 (SELECT h.created_at FROM HistoriqueCommande h
+                  WHERE h.commande_id = commande.id AND h.statut_nouveau = 'draft'
+                  ORDER BY h.created_at DESC, h.id DESC LIMIT 1), date_commande), '+48 hours')
+             WHEN 'validated' THEN datetime(COALESCE(
+                 (SELECT h.created_at FROM HistoriqueCommande h
+                  WHERE h.commande_id = commande.id AND h.statut_nouveau = 'validated'
+                  ORDER BY h.created_at DESC, h.id DESC LIMIT 1), date_commande), '+7 days')
+             ELSE NULL
+         END
+         WHERE date_limite IS NULL"
+    );
+    fwrite(STDOUT, "Colonne date_limite ajoutée à commande.\n");
+}
+$pdo->exec('CREATE INDEX IF NOT EXISTS idx_commande_statut_echeance ON commande(statut, date_limite)');
+
+$pdo->exec(
+    'CREATE TABLE IF NOT EXISTS stock (' .
+    'id INTEGER PRIMARY KEY AUTOINCREMENT, ' .
+    'voiture_id INTEGER NOT NULL, ' .
+    'variation INTEGER NOT NULL CHECK (variation <> 0), ' .
+    'motif TEXT NOT NULL, ' .
+    'user_id INTEGER NULL, ' .
+    'created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ' .
+    'FOREIGN KEY (voiture_id) REFERENCES voiture(id) ON DELETE CASCADE, ' .
+    'FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL)'
+);
+$pdo->exec('CREATE INDEX IF NOT EXISTS idx_stock_voiture_date ON stock(voiture_id, created_at DESC, id DESC)');
+$pdo->exec(
+    'CREATE VIEW IF NOT EXISTS stock_courant AS ' .
+    'SELECT voiture_id, SUM(variation) AS quantite FROM stock GROUP BY voiture_id'
+);
+
+$stockLedgerMigration = 'stock_ledger_initial_v1';
+$checkStockLedgerMigration = $pdo->prepare('SELECT 1 FROM migrations_sql WHERE fichier = :fichier');
+$checkStockLedgerMigration->execute(['fichier' => $stockLedgerMigration]);
+if (!$checkStockLedgerMigration->fetchColumn()) {
+    $pdo->beginTransaction();
+    try {
+        $colonnesVoiture = $pdo->query('PRAGMA table_info(voiture)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        if (in_array('stock', $colonnesVoiture, true)) {
+            $pdo->exec(
+                "INSERT INTO stock (voiture_id, variation, motif, created_at)
+                 SELECT v.id, v.stock, 'Stock initial importé', CURRENT_TIMESTAMP
+                 FROM voiture v
+                 WHERE v.stock <> 0
+                   AND NOT EXISTS (SELECT 1 FROM stock s WHERE s.voiture_id = v.id)"
+            );
+        }
+
+        $pdo->exec(
+            "INSERT INTO stock (voiture_id, variation, motif, created_at)
+             SELECT lc.voiture_id, -SUM(lc.quantite), 'Réservation des commandes existantes', CURRENT_TIMESTAMP
+             FROM ligne_commande lc
+             JOIN commande c ON c.id = lc.commande_id
+             WHERE c.statut IN ('validated', 'delivered')
+             GROUP BY lc.voiture_id
+             HAVING SUM(lc.quantite) > 0"
+        );
+
+        if (in_array('stock', $colonnesVoiture, true)
+            && version_compare((string) $pdo->query('SELECT sqlite_version()')->fetchColumn(), '3.35.0', '>=')) {
+            $pdo->exec('ALTER TABLE voiture DROP COLUMN stock');
+        }
+
+        $pdo->prepare('INSERT INTO migrations_sql (fichier) VALUES (:fichier)')
+            ->execute(['fichier' => $stockLedgerMigration]);
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $exception;
+    }
 }
 
 $auditColumns = $pdo->query('PRAGMA table_info(AuditLog)')->fetchAll(PDO::FETCH_COLUMN, 1);

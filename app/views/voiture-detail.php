@@ -40,6 +40,29 @@ $peutVoirHistorique = in_array($role, ['responsable financier', 'gestionnaire', 
         <dt>Kilométrage</dt><dd><?= (int) $voiture['kilometrage'] ?></dd>
     </dl>
 
+    <section aria-labelledby="historique-stock-titre">
+        <h2 id="historique-stock-titre">Évolution du stock</h2>
+        <?php if ($voiture['historique_stock'] === []): ?>
+            <p>Aucun mouvement de stock enregistré.</p>
+        <?php else: ?>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Mouvement</th><th>Motif</th><th>Stock après mouvement</th></tr></thead>
+                    <tbody>
+                        <?php foreach ($voiture['historique_stock'] as $mouvement): ?>
+                            <tr>
+                                <td><?= htmlspecialchars((string) $mouvement['created_at'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td><?= ((int) $mouvement['variation'] > 0 ? '+' : '') . (int) $mouvement['variation'] ?></td>
+                                <td><?= htmlspecialchars((string) $mouvement['motif'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+                                <td><?= (int) $mouvement['stock_apres'] ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
     <h2>Données liées</h2>
     <dl>
         <dt>Modèle</dt><dd><?= htmlspecialchars($voiture['modele_nom']) ?></dd>

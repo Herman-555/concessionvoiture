@@ -47,7 +47,7 @@
         </div>
 
         <div>
-            <label for="stock">Stock</label>
+            <label for="stock">Stock disponible souhaité</label>
             <input
                 id="stock"
                 name="stock"
@@ -57,6 +57,7 @@
                 value="<?= htmlspecialchars((string) ($values['stock'] ?? '0')) ?>"
                 required
             >
+            <small>L'écart avec le stock actuel sera enregistré comme un mouvement.</small>
             <?php if (isset($errors['stock'])): ?>
                 <small><?= htmlspecialchars($errors['stock']) ?></small>
             <?php endif; ?>

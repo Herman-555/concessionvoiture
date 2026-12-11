@@ -49,7 +49,7 @@
 | 6 | Tableau de bord | Terminé | 2026-12-11|
 | 7 | Profil et paramètres | Terminé | 2026-12-08 |
 | 8 | Navigation et retours à l'utilisateur | Terminé| 2026-12-05|
-| 9 | Design finalisé | À faire | … |
+| 9 | Design finalisé | Bloqué | 2026-12-11|
 | 10 | Jalon final et démonstration | À faire | … |
 
 ---

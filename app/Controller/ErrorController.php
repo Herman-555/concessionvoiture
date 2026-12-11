@@ -13,6 +13,15 @@ final class ErrorController
 
     public function notFound(): void
     {
-        $this->app->json(['error' => 'Route introuvable'], 404);
+        $this->app->response()->status(404);
+        $authMiddleware = $this->app->get('authMiddleware');
+
+        if ($authMiddleware->estRequeteJson()) {
+            $this->app->json(['error' => 'Route introuvable'], 404);
+            return;
+        }
+
+        $currentUser = $authMiddleware->utilisateurConnecte();
+        $this->app->render('errors/404', ['currentUser' => $currentUser]);
     }
 }

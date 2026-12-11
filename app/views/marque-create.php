@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Créer une marque</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Créer une marque</h1>
+    
+    <main class="container app-main">
+<h1>Créer une marque</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 
     <form method="post" action="/marques/create"
@@ -57,5 +62,6 @@
         <button type="submit">Enregistrer</button>
         <p data-chargement role="status" aria-live="polite" hidden>Enregistrement en cours…</p>
     </form>
+    </main>
 </body>
 </html>

@@ -1,8 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créer une commande</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Créer une commande</title>    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+</head>
 <body>
 <?php require __DIR__ . '/_nav.php'; ?>
+
+    <main class="container app-main">
 <?php require __DIR__ . '/_notification.php'; ?>
 <h1>Créer une commande</h1>
 <p>Client : <strong><?= htmlspecialchars((string) ($currentUser['nom'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></p>
@@ -61,5 +66,6 @@
 })();
 </script>
 <?php endif; ?>
+    </main>
 </body>
 </html>

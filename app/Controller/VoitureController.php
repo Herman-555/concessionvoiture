@@ -10,7 +10,7 @@ use flight\Engine;
 final class VoitureController
 {
     private const ROLES_LECTURE = ['membre', 'responsable financier', 'gestionnaire', 'directeur'];
-    private const ROLES_HISTORIQUE = ['responsable financier', 'gestionnaire', 'directeur'];
+    private const ROLES_HISTORIQUE = ['directeur'];
     private const ROLES_ECRITURE = ['gestionnaire', 'directeur'];
 
     public function __construct(private Engine $app) {}

@@ -129,6 +129,16 @@ create table if not exists commande(
     statut TEXT NOT NULL CHECK (statut IN ('draft', 'validated', 'delivered', 'cancelled')),
     foreign key (user_id) references users(id) on delete restrict
 ); 
+CREATE TABLE IF NOT EXISTS HistoriqueCommande (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    commande_id INTEGER NOT NULL,
+    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
+    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
+    user_id INTEGER NOT NULL,
+    created_at DATE NOT NULL,
+    FOREIGN KEY (commande_id) REFERENCES commande(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
+);
 create table if not exists ligne_commande(
     id integer primary key autoincrement,
     commande_id integer not null,

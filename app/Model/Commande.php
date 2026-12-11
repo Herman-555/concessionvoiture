@@ -58,6 +58,21 @@ class Commande {
 
     public function obtenirDetailsPourUtilisateur(int $commandeId, int $userId): ?array
     {
+        return $this->obtenirDetails($commandeId, $userId);
+    }
+
+    public function obtenirDetailsGlobaux(int $commandeId): ?array
+    {
+        return $this->obtenirDetails($commandeId, null);
+    }
+
+    private function obtenirDetails(int $commandeId, ?int $userId): ?array
+    {
+        $filtreUtilisateur = $userId === null ? '' : ' AND c.user_id = :user_id';
+        $parametres = ['commande_id' => $commandeId];
+        if ($userId !== null) {
+            $parametres['user_id'] = $userId;
+        }
         $requete = $this->app->get('db')->prepare(
             'SELECT c.id, c.date_commande, c.statut,
                     lc.id AS ligne_id, lc.quantite, lc.prix_unitaire,
@@ -65,10 +80,10 @@ class Commande {
              FROM commande c
              LEFT JOIN ligne_commande lc ON lc.commande_id = c.id
              LEFT JOIN voiture v ON v.id = lc.voiture_id
-             WHERE c.id = :commande_id AND c.user_id = :user_id
+             WHERE c.id = :commande_id' . $filtreUtilisateur . '
              ORDER BY lc.id ASC'
         );
-        $requete->execute(['commande_id' => $commandeId, 'user_id' => $userId]);
+        $requete->execute($parametres);
         $resultats = $requete->fetchAll();
         if ($resultats === []) {
             return null;
@@ -90,6 +105,17 @@ class Commande {
                 ];
             }
         }
+
+        $historique = $this->app->get('db')->prepare(
+            'SELECT h.statut_precedent, h.statut_nouveau, h.created_at,
+                    u.nom AS auteur_nom
+             FROM HistoriqueCommande h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.commande_id = :commande_id
+             ORDER BY h.created_at ASC, h.id ASC'
+        );
+        $historique->execute(['commande_id' => $commandeId]);
+        $commande['historique'] = $historique->fetchAll();
 
         return $commande;
     }
@@ -123,7 +149,7 @@ class Commande {
             }
             $db->commit();
             return true;
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             $db->rollBack();
             throw $exception;
         }
@@ -226,7 +252,7 @@ class Commande {
             $historique = $db->prepare(
                 'INSERT INTO HistoriqueCommande
                     (commande_id, statut_precedent, statut_nouveau, user_id, created_at)
-                 VALUES (:commande_id, :statut_precedent, :statut_nouveau, :user_id, date("now"))'
+                 VALUES (:commande_id, :statut_precedent, :statut_nouveau, :user_id, CURRENT_DATE)'
             );
             $historique->execute([
                 'commande_id' => $commandeId,
@@ -237,7 +263,7 @@ class Commande {
 
             $db->commit();
             return true;
-        } catch (Throwable $exception) {
+        } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
                 $db->rollBack();
             }

@@ -20,6 +20,26 @@
     </tbody>
 </table>
 <?php else: ?><p>Cette commande ne contient aucune ligne.</p><?php endif; ?>
-<p><a href="/mes-commandes">Retour à mes commandes</a></p>
+<p><a href="<?= htmlspecialchars($retourListe, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Retour aux commandes</a></p>
+<section aria-labelledby="titre-historique-statut">
+    <h2 id="titre-historique-statut">Historique des statuts</h2>
+    <?php if (empty($commande['historique'])): ?>
+        <p>Aucun changement de statut enregistré.</p>
+    <?php else: ?>
+        <?php $libellesStatuts = ['draft' => 'En attente', 'validated' => 'Validée', 'delivered' => 'Livrée', 'cancelled' => 'Annulée']; ?>
+        <ol>
+            <?php foreach ($commande['historique'] as $evenement): ?>
+                <li>
+                    <time datetime="<?= htmlspecialchars((string) $evenement['created_at'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        <?= htmlspecialchars((string) $evenement['created_at'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    </time>
+                    — <?= htmlspecialchars($libellesStatuts[$evenement['statut_precedent']] ?? (string) $evenement['statut_precedent'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    → <?= htmlspecialchars($libellesStatuts[$evenement['statut_nouveau']] ?? (string) $evenement['statut_nouveau'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    (par <?= htmlspecialchars((string) ($evenement['auteur_nom'] ?? 'Utilisateur supprimé'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</section>
 </body>
 </html>

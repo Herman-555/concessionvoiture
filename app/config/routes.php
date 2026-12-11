@@ -68,7 +68,9 @@ Flight::route('GET /mes-commandes/@id', [CommandeController::class, 'detailComma
 Flight::route('GET /mes-commandes/@id/modifier', [CommandeController::class, 'pageModification']);
 Flight::route('POST /mes-commandes/@id/modifier', [CommandeController::class, 'modifierCommande']);
 Flight::route('GET /gestion-commandes', [CommandeController::class, 'gestionCommandes']);
+Flight::route('GET /gestion-commandes/@id', [CommandeController::class, 'detailGestionCommande']);
 Flight::route('POST /gestion-commandes/@id/valider', [CommandeController::class, 'validerCommande']);
+Flight::route('POST /gestion-commandes/@id/livrer', [CommandeController::class, 'livrerCommande']);
 Flight::route('POST /gestion-commandes/@id/annuler', [CommandeController::class, 'annulerCommande']);
 Flight::route('GET /tableau-de-bord', [TableauDeBordController::class, 'afficher']);
 

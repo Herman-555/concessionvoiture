@@ -50,9 +50,27 @@ Ouvrir ensuite `http://127.0.0.1:8000`.
 
 ### Comptes de test (`sql/seed.sql`)
 
-Mot de passe commun : `password123`
+Tous les comptes de démonstration utilisent le mot de passe `password123`.
 
-- Directeur : `directeur@concession.com`
-- Gestionnaire : `gestionnaire@concession.com`
-- Responsable financier : `financier@concession.com`
-- Membre : `membre@concession.com`
+| Rôle | Adresse e-mail |
+|---|---|
+| Directeur | `directeur@concession.com` |
+| Gestionnaire | `gestionnaire@concession.com` |
+| Responsable financier | `financier@concession.com` |
+| Client de démonstration 1 | `membre@concession.com` |
+| Client de démonstration 2 | `aina@concession.com` |
+| Client de démonstration 3 | `mamy@concession.com` |
+| Client de démonstration 4 | `lova@concession.com` |
+| Client de démonstration 5 | `hery@concession.com` |
+| Client de démonstration 6 | `soa@concession.com` |
+| Client de démonstration 7 | `tiana@concession.com` |
+| Client de démonstration 8 | `fara@concession.com` |
+
+Le seed ajoute 7 clients, 30 voitures réparties sur 15 marques (dont 13 nouvelles), et 20 commandes avec leurs lignes et leurs historiques de statut. Les commandes couvrent le mois courant et incluent des commandes en brouillon échues, validées, livrées et annulées pour alimenter les listes, alertes et graphiques.
+
+
+### Fonctions non terminees
+
+```php
+    function sendEmailToVerifyPassword ();
+```

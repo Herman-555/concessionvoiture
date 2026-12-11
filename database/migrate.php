@@ -52,6 +52,10 @@ $files = [
 $migrations = glob(PROJECT_ROOT . '/database/migrations/*.sql') ?: [];
 sort($migrations, SORT_STRING);
 $files = array_merge($files, $migrations);
+// These migration effects are part of the current schema baseline for clean installs.
+$migrationsDejaInclusesDansSchema = [
+    '20261211_corbeille_membres_commandes.sql',
+];
 
 foreach ($files as $file) {
     if (!is_file($file)) {
@@ -62,6 +66,37 @@ foreach ($files as $file) {
     $check = $pdo->prepare('SELECT 1 FROM migrations_sql WHERE fichier = :fichier');
     $check->execute(['fichier' => $filename]);
     if ($check->fetchColumn()) {
+        continue;
+    }
+
+    $userColumnsForMigration = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    $orderColumnsForMigration = $pdo->query('PRAGMA table_info(commande)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    $historyColumnsForMigration = $pdo->query('PRAGMA table_info(HistoriqueCommande)')->fetchAll(PDO::FETCH_ASSOC);
+    $historyUserIsNullable = false;
+    foreach ($historyColumnsForMigration as $column) {
+        if ($column['name'] === 'user_id') {
+            $historyUserIsNullable = (int) $column['notnull'] === 0;
+            break;
+        }
+    }
+    $historyForeignKeysForMigration = $pdo->query('PRAGMA foreign_key_list(HistoriqueCommande)')->fetchAll(PDO::FETCH_ASSOC);
+    $historyUserDeletesSetNull = false;
+    foreach ($historyForeignKeysForMigration as $foreignKey) {
+        if ($foreignKey['from'] === 'user_id' && strtoupper((string) $foreignKey['on_delete']) === 'SET NULL') {
+            $historyUserDeletesSetNull = true;
+            break;
+        }
+    }
+    $corbeilleAlreadyInSchema = in_array('supprime_le', $userColumnsForMigration, true)
+        && in_array('supprime_le', $orderColumnsForMigration, true)
+        && in_array('supprime_avec_membre', $orderColumnsForMigration, true)
+        && $historyUserIsNullable
+        && $historyUserDeletesSetNull;
+
+    if ($corbeilleAlreadyInSchema && in_array($filename, $migrationsDejaInclusesDansSchema, true)) {
+        $pdo->prepare('INSERT INTO migrations_sql (fichier) VALUES (:fichier)')
+            ->execute(['fichier' => $filename]);
+        fwrite(STDOUT, "Migration ignorée : {$filename} est déjà incluse dans schema.sql.\n");
         continue;
     }
 

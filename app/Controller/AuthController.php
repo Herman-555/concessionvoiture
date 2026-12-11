@@ -81,7 +81,7 @@ final class AuthController
     }
 
     public function forgotPassword(): void
-    {
+{
         $data = $this->app->request()->data;
         $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 

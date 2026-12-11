@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Créer un modèle</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Créer un modèle</h1>
+    
+    <main class="container app-main">
+<h1>Créer un modèle</h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 
     <form method="post" action="/modeles/create/specifications"
@@ -82,5 +87,6 @@
         <button type="submit">Continuer</button>
         <p data-chargement role="status" aria-live="polite" hidden>Validation en cours…</p>
     </form>
+    </main>
 </body>
 </html>

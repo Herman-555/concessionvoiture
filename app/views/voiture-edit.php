@@ -3,10 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <title>Modifier la voiture #<?= (int) $voiture['id'] ?></title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Modifier la voiture #<?= (int) $voiture['id'] ?></h1>
+    
+    <main class="container app-main">
+<h1>Modifier la voiture #<?= (int) $voiture['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
 
     <form method="post" action="/voitures/<?= (int) $voiture['id'] ?>/edit"
@@ -105,5 +110,6 @@
         <button type="submit">Enregistrer les modifications</button>
         <p data-chargement role="status" aria-live="polite" hidden>Enregistrement en cours…</p>
     </form>
+    </main>
 </body>
 </html>

@@ -5,10 +5,15 @@ $peutVoirHistorique = in_array($role, ['responsable financier', 'gestionnaire', 
 ?>
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><title>Détail voiture</title></head>
+<head><meta charset="UTF-8"><title>Détail voiture</title>    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/app.css">
+</head>
 <body>
     <?php require __DIR__ . '/_nav.php'; ?>
-    <h1>Voiture #<?= (int) $voiture['id'] ?></h1>
+    
+    <main class="container app-main">
+<h1>Voiture #<?= (int) $voiture['id'] ?></h1>
     <?php require __DIR__ . '/_notification.php'; ?>
     <p>
         <a href="/voitures">← Retour vers la liste</a>
@@ -91,5 +96,6 @@ $peutVoirHistorique = in_array($role, ['responsable financier', 'gestionnaire', 
             </ul>
         <?php endif; ?>
     <?php endif; ?>
+    </main>
 </body>
 </html>

@@ -1,32 +1,47 @@
 <?php
 $utilisateurNav = $currentUser ?? ($user ?? null);
 $roleNav = is_array($utilisateurNav) ? (string) ($utilisateurNav['role'] ?? '') : '';
+$cheminNav = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+$estActif = static fn (string $prefixe): bool => $cheminNav === $prefixe || str_starts_with($cheminNav, $prefixe . '/');
 ?>
 <?php if (is_array($utilisateurNav)): ?>
-    <nav aria-label="Menu principal" style="margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid #ddd;">
-        <a href="/voitures">Voitures</a>
-        <?php if ($roleNav === 'membre'): ?>
-            | <a href="/mes-commandes">Mes commandes</a>
-        <?php endif; ?>
-        <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
-            | <a href="/gestion-commandes">Gestion des commandes</a>
-        <?php endif; ?>
-        <?php if (in_array($roleNav, ['responsable financier', 'directeur'], true)): ?>
-            | <a href="/tableau-de-bord">Tableau de bord</a>
-        <?php endif; ?>
-        <?php if (in_array($roleNav, ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
-            | <a href="/historique">Historique des actions</a>
-        <?php endif; ?>
-        <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
-            | <a href="/voitures/create">Créer une voiture</a>
-            | <a href="/corbeille">Corbeille</a>
-        <?php endif; ?>
-        <?php if ($roleNav === 'directeur'): ?>
-            | <a href="/utilisateurs">Utilisateurs</a>
-        <?php endif; ?>
-        | <a href="/account">Mon compte (<?= htmlspecialchars((string) $utilisateurNav['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> — <?= htmlspecialchars($roleNav, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>)</a>
-        | <form method="post" action="/logout" style="display:inline;">
-            <button type="submit">Se déconnecter</button>
-        </form>
-    </nav>
+<header class="navbar">
+    <div class="navbar-inner">
+        <a class="brand" href="/voitures" aria-label="Concession Voiture, accueil">
+            <img src="/assets/img/logo.svg" alt="Concession Voiture" width="174" height="41">
+        </a>
+        <button class="burger" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+        <div class="menu" id="menu-principal">
+            <nav aria-label="Menu principal">
+                <a href="/voitures" <?= $estActif('/voitures') ? 'aria-current="page"' : '' ?>>Voitures</a>
+                <?php if ($roleNav === 'membre'): ?>
+                    <a href="/mes-commandes" <?= $estActif('/mes-commandes') ? 'aria-current="page"' : '' ?>>Mes commandes</a>
+                <?php endif; ?>
+                <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
+                    <a href="/gestion-commandes" <?= $estActif('/gestion-commandes') ? 'aria-current="page"' : '' ?>>Commandes</a>
+                <?php endif; ?>
+                <?php if (in_array($roleNav, ['responsable financier', 'gestionnaire', 'directeur'], true)): ?>
+                    <a href="/tableau-de-bord" <?= $estActif('/tableau-de-bord') ? 'aria-current="page"' : '' ?>>Tableau de bord</a>
+                    <a href="/historique" <?= $estActif('/historique') ? 'aria-current="page"' : '' ?>>Historique</a>
+                <?php endif; ?>
+                <?php if (in_array($roleNav, ['gestionnaire', 'directeur'], true)): ?>
+                    <a href="/voitures/create" <?= $cheminNav === '/voitures/create' ? 'aria-current="page"' : '' ?>>Nouvelle voiture</a>
+                    <a href="/corbeille" <?= $estActif('/corbeille') ? 'aria-current="page"' : '' ?>>Corbeille</a>
+                <?php endif; ?>
+                <?php if ($roleNav === 'directeur'): ?>
+                    <a href="/utilisateurs" <?= $estActif('/utilisateurs') ? 'aria-current="page"' : '' ?>>Utilisateurs</a>
+                <?php endif; ?>
+            </nav>
+            <div class="user">
+                <a class="user-account" href="/account" <?= $cheminNav === '/account' ? 'aria-current="page"' : '' ?>>
+                    <span><?= htmlspecialchars((string) $utilisateurNav['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><small><?= htmlspecialchars($roleNav, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></span>
+                </a>
+                <form method="post" action="/logout">
+                    <button class="link" type="submit">Se déconnecter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+<script src="/assets/js/navigation.js" defer></script>
 <?php endif; ?>

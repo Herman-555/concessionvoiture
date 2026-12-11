@@ -60,3 +60,6 @@ FROM (
 WHERE NOT EXISTS (
     SELECT 1 FROM type_action existing WHERE existing.nom_action = actions.nom_action
 );
+
+INSERT OR IGNORE INTO user_preferences (user_id, language, notifications_enabled)
+SELECT id, 'fr', 1 FROM users;

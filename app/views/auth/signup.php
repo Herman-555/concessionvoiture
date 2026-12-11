@@ -29,6 +29,6 @@
     <button type="submit">S’inscrire</button>
     <p data-form-message aria-live="polite" role="status"></p>
 </form>
-<p>Déjà inscrit ? <a href="/login">Se connecter</a></p>
-<p>Compte créé mais adresse non vérifiée ? <a href="/resend-verification">Renvoyer le lien de vérification</a></p>
+<p><?= htmlspecialchars($authText('already_registered'), ENT_QUOTES, 'UTF-8') ?> <a href="/login"><?= htmlspecialchars($authText('sign_in'), ENT_QUOTES, 'UTF-8') ?></a></p>
+<p><?= htmlspecialchars($authText('unverified_account'), ENT_QUOTES, 'UTF-8') ?> <a href="/resend-verification"><?= htmlspecialchars($authText('resend_verification_link'), ENT_QUOTES, 'UTF-8') ?></a></p>
 <?php require __DIR__ . '/_end.php'; ?>

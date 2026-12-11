@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Middleware\AuthMiddleware;
+use App\Model\PreferenceUtilisateur;
 use App\Service\AuthService;
 use flight\Engine;
 
@@ -97,6 +98,7 @@ final class AuthController
         );
 
         if (isset($resultat['session'])) {
+            $_SESSION['app_language'] = ($resultat['session']['language'] ?? 'fr') === 'en' ? 'en' : 'fr';
             $this->ecrireCookie($resultat['session']['token'], $resultat['session']['expires_at']);
         }
 
@@ -138,6 +140,48 @@ final class AuthController
             return;
         }
         $this->app->render('auth/account', ['user' => $user]);
+    }
+
+    public function updatePreferences(): void
+    {
+        $user = $this->middleware->exigerConnexion(false);
+        if ($user === null) {
+            return;
+        }
+
+        $data = $this->app->request()->data->getData();
+        $langueBrute = $data['language'] ?? null;
+        $notificationsBrutes = $data['notifications_enabled'] ?? '0';
+        $langue = is_string($langueBrute) ? $langueBrute : '';
+        $notifications = is_scalar($notificationsBrutes) ? (string) $notificationsBrutes : '';
+        $erreurs = [];
+        if (!in_array($langue, ['fr', 'en'], true)) {
+            $erreurs['language'] = 'Choisissez le français ou l’anglais.';
+        }
+        if (!in_array($notifications, ['0', '1'], true)) {
+            $erreurs['notifications_enabled'] = 'Valeur de notification invalide.';
+        }
+        if ($erreurs !== []) {
+            $this->app->json([
+                'ok' => false,
+                'message' => 'Vérifiez vos préférences.',
+                'errors' => $erreurs,
+            ], 422);
+            return;
+        }
+
+        (new PreferenceUtilisateur($this->app->get('db')))->enregistrer(
+            (int) $user['id'],
+            $langue,
+            $notifications === '1'
+        );
+        $_SESSION['app_language'] = $langue;
+
+        $this->app->json([
+            'ok' => true,
+            'message' => 'Vos préférences ont été enregistrées.',
+            'redirect' => '/account',
+        ]);
     }
 
     public function updateProfile(): void

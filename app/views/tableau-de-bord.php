@@ -42,6 +42,7 @@
             </ul>
         </section>
 
+        <?php if ($notificationsActives): ?>
         <section class="dashboard-alerts" aria-labelledby="alertes-titre">
             <h2 id="alertes-titre">Alertes</h2>
             <ul>
@@ -61,6 +62,10 @@
                 </li>
             </ul>
         </section>
+        <?php else: ?>
+            <?php $labelsDashboard = require dirname(__DIR__) . '/lang/' . (($currentUser['language'] ?? 'fr') === 'en' ? 'en' : 'fr') . '.php'; ?>
+            <p role="status"><?= htmlspecialchars($labelsDashboard['alerts_disabled'], ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
 
         <h2>Commandes par <?= htmlspecialchars($groupement, ENT_QUOTES, 'UTF-8') ?></h2>
         <?php if ($periodes === []): ?>

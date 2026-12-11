@@ -65,6 +65,10 @@ final class AuthService
             ]);
 
             $userId = (int) $this->db->lastInsertId();
+            $this->db->prepare(
+                "INSERT INTO user_preferences (user_id, language, notifications_enabled) VALUES (:user_id, 'fr', 1)"
+            )->execute(['user_id' => $userId]);
+
             $roleStmt = $this->db->prepare(
                 "INSERT INTO user_roles (user_id, role_id) SELECT :user_id, id FROM roles WHERE nom = 'membre'"
             );
@@ -109,7 +113,7 @@ final class AuthService
             ],
         ];
     }
-    /** @return array{status:int,body:array<string,mixed>,session?:array{token:string,expires_at:int}} */
+    /** @return array{status:int,body:array<string,mixed>,session?:array{token:string,expires_at:int,language:string}} */
     public function connecter(string $email, string $password, string $ip): array
     {
         $email = $this->normaliserEmail($email);
@@ -132,10 +136,12 @@ final class AuthService
         }
 
         $query = $this->db->prepare(
-            "SELECT u.id, u.nom, u.email, u.email_verified_at, u.password, COALESCE(r.nom, 'membre') AS role "
+            "SELECT u.id, u.nom, u.email, u.email_verified_at, u.password, COALESCE(r.nom, 'membre') AS role, "
+            . "COALESCE(pref.language, 'fr') AS language "
             . 'FROM users u '
             . 'LEFT JOIN user_roles ur ON ur.user_id = u.id '
             . 'LEFT JOIN roles r ON r.id = ur.role_id '
+            . 'LEFT JOIN user_preferences pref ON pref.user_id = u.id '
             . 'WHERE u.email = :email'
         );
         $query->execute(['email' => $email]);
@@ -171,6 +177,7 @@ final class AuthService
         $this->effacerEchecs($cleIp);
 
         $session = $this->creerSession((int) $user['id']);
+        $session['language'] = (string) $user['language'];
         return [
             'status' => 200,
             'body' => ['ok' => true, 'message' => 'Connexion réussie.', 'redirect' => '/voitures'],
@@ -433,7 +440,7 @@ final class AuthService
         return ['status' => 200, 'body' => ['ok' => true, 'message' => 'Mot de passe modifié. Vous pouvez vous connecter.', 'redirect' => '/login']];
     }
 
-    /** @return array{id:int,nom:string,email:string,email_verified_at:string,pending_email:?string,role:string}|null */
+    /** @return array{id:int,nom:string,email:string,email_verified_at:string,pending_email:?string,role:string,language:string,notifications_enabled:int}|null */
     public function utilisateurConnecte(string $token): ?array
     {
         if ($token === '') {
@@ -449,11 +456,14 @@ final class AuthService
             "SELECT u.id, u.nom, u.email, u.email_verified_at, "
             . "(SELECT ev.email FROM email_verifications ev WHERE ev.user_id = u.id "
             . "AND ev.purpose = 'email_change' AND ev.expires_at > :pending_now LIMIT 1) AS pending_email, "
-            . "COALESCE(r.nom, 'membre') AS role "
+            . "COALESCE(r.nom, 'membre') AS role, "
+            . "COALESCE(pref.language, 'fr') AS language, "
+            . "COALESCE(pref.notifications_enabled, 1) AS notifications_enabled "
             . 'FROM sessions_utilisateur s '
             . 'JOIN users u ON u.id = s.user_id '
             . 'LEFT JOIN user_roles ur ON ur.user_id = u.id '
             . 'LEFT JOIN roles r ON r.id = ur.role_id '
+            . 'LEFT JOIN user_preferences pref ON pref.user_id = u.id '
             . 'WHERE s.token_hash = :token_hash AND s.user_id = :user_id '
             . 'AND s.revoked_at IS NULL AND s.expires_at > :now AND u.email_verified_at IS NOT NULL'
         );

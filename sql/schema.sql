@@ -14,6 +14,14 @@ CREATE TABLE IF NOT EXISTS users (
     telephone TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id INTEGER PRIMARY KEY,
+    language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS user_roles (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL UNIQUE,
@@ -204,17 +212,6 @@ create table AuditLog(
 );
 alter table AuditLog add column id_user integer null;
 alter table AuditLog add column created_at date;
-
-create table HistoriqueCommande(
-    id integer primary key autoincrement,
-    commande_id integer not null,
-    statut_precedent TEXT NOT NULL CHECK (statut_precedent IN ('draft', 'validated', 'delivered', 'cancelled')),
-    statut_nouveau TEXT NOT NULL CHECK (statut_nouveau IN ('draft', 'validated', 'delivered', 'cancelled')),
-    user_id integer not null,
-    created_at date not null,
-    foreign key (commande_id) references commande(id) on delete cascade,
-    foreign key (user_id) references users(id) on delete restrict
-);
 
 -- Jetons de vérification d'inscription et de changement d'adresse e-mail.
 CREATE TABLE IF NOT EXISTS email_verifications (

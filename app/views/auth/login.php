@@ -14,7 +14,7 @@
     <button type="submit">Se connecter</button>
     <p data-form-message aria-live="polite" role="status"></p>
 </form>
-<p><a href="/forgot-password">Mot de passe oublié ?</a></p>
-<p><a href="/resend-verification">Renvoyer le lien de vérification</a></p>
-<p>Pas encore de compte ? <a href="/signup">Créer un compte</a></p>
+<p><a href="/forgot-password"><?= htmlspecialchars($authText('forgot_password_link'), ENT_QUOTES, 'UTF-8') ?></a></p>
+<p><a href="/resend-verification"><?= htmlspecialchars($authText('resend_verification_link'), ENT_QUOTES, 'UTF-8') ?></a></p>
+<p><?= htmlspecialchars($authText('no_account'), ENT_QUOTES, 'UTF-8') ?> <a href="/signup"><?= htmlspecialchars($authText('create_account_link'), ENT_QUOTES, 'UTF-8') ?></a></p>
 <?php require __DIR__ . '/_end.php'; ?>

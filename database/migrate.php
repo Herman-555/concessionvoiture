@@ -28,6 +28,7 @@ if ($fresh) {
 
 Flight::set('config', $config);
 Flight::set('auth.config', $config['auth']);
+Flight::set('mail.config', $config['mail']);
 $pdo = require PROJECT_ROOT . '/app/config/services.php';
 
 if ($fresh && !$unlinked) {
@@ -80,6 +81,20 @@ foreach ($files as $file) {
         throw $exception;
     }
 }
+
+$pdo->exec(
+    "CREATE TABLE IF NOT EXISTS user_preferences (
+        user_id INTEGER PRIMARY KEY,
+        language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+        notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )"
+);
+$pdo->exec(
+    "INSERT OR IGNORE INTO user_preferences (user_id, language, notifications_enabled)
+     SELECT id, 'fr', 1 FROM users"
+);
 
 $userColumns = $pdo->query('PRAGMA table_info(users)')->fetchAll(PDO::FETCH_COLUMN, 1);
 if ($userColumns !== [] && !in_array('email_verified_at', $userColumns, true)) {

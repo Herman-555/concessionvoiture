@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Herman-555 |
+| ETU 1 (numéro étudiant du membre 1) | 4024|
+| Membre 2 (nom, prénom) | kingcoder22 |
+| ETU 2 (numéro étudiant du membre 2) | 3954|
+| Contexte choisi (gargote, papeterie, autre) | Autre : concession automobile |
+| Nom du projet | Concession Voiture (`concessionvoiture`) |
+| Adresse du dépôt Git | https://github.com/Herman-555/concessionvoiture.git |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 1 | Corbeille et restauration | À faire | … |
 | 2 | Alertes du tableau de bord | Terminée | 2026-12-11 |
-| 3 | Préférences de l'utilisateur | À faire | … |
+| 3 | Préférences de l'utilisateur | Terminée | 2026-12-11 |
 | 4 | Gestion de la perte de connexion | À faire | … |
 | 5 | Contrôle qualité final | À faire | … |
 | 6 | Jalon final du niveau 3 et démonstration | À faire | … |
@@ -110,15 +110,15 @@ ORDER BY date_limite, id;
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [ ] | … | … |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
-| Activation et désactivation des notifications | [ ] | … | … |
-| Préférences enregistrées côté serveur | [ ] | … | … |
-| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |
+| Table des préférences (`user_preferences`) ajoutée au schéma | [x] | 2026-12-11 | ETU 1 |
+| Choix de la langue (français et anglais pour les libellés principaux) | [x] | 2026-12-11 | ETU 1 |
+| Activation et désactivation des alertes du tableau de bord | [x] | 2026-12-11 | ETU 1 |
+| Préférences enregistrées côté serveur | [x] | 2026-12-11 | ETU 1 |
+| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [x] | 2026-12-11 | ETU 1 |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
-…
+Les libellés sont rangés dans `app/lang/fr.php` et `app/lang/en.php`. Les clés explicites traduisent les menus, la navigation du compte et les liens d’authentification. Les autres libellés des vues restent dans leur langue actuelle. La langue et l’état des alertes sont enregistrés par compte dans `user_preferences`, puis chargés à chaque connexion.
 
 ---
 
@@ -183,7 +183,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| Étape 3 : préférences utilisateur | Assistant de code | Enregistrer les préférences et appliquer la langue aux libellés de navigation essentiels. | `tests/preferences_test.php`, `tests/profile_test.php` et migrations fraîche et existante exécutés. | Vérification des menus sur les pages principales et des liens d’authentification ; le contenu métier reste inchangé. |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -201,7 +201,9 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 2026-12-11 | 10 min (estimées) | Analyse du schéma, des migrations, du compte et des alertes. | Ajouter les préférences en base et au compte. | Aucun. |
+| 2026-12-11 | 10 min (estimées) | Ajout des traductions, du réglage des alertes et tests après reconnexion. | Présenter les changements au binôme. | Aucun. |
+| 2026-12-11 | 10 min (estimées) | Inventaire des vues et extension des traductions aux pages du site. | Relire les libellés traduits avec le binôme. | Aucun. |
 
 ---
 

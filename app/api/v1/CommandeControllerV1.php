@@ -8,6 +8,7 @@ use App\Model\Commande;
 use App\Model\LigneCommande;
 use flight\Engine;
 use App\api\Reponse;
+use Flight;
 
 
 class CommandeControllerV1
@@ -26,36 +27,53 @@ class CommandeControllerV1
     }
     public function create(): void{
         $data = json_decode(Flight::request()->getBody(), true);
+        if(!is_array($data)){
+            Reponse::erreur(['Données invalides', 'donnees' => $data], 400);
+            return;
+        }
 
         $commande = new Commande(null, 0, '', [], $this->app);
-        $commande->setDateCommande($data['date_commande']);
+        $erreurs = Commande::valider($data);$erreurs = Commande::valider($data);
+        if(!empty($erreurs)) {
+            Reponse::erreur($erreurs, 400);
+            return;
+        }        $commande->setDateCommande($data['date_commande']);
         $commande->setUserId($data['user_id']);
         $commande->setStatut($data['statut']);
         $id = $commande->insertCommandes();
-        $erreurs = Commande::valider($data);
-        if (!empty($erreurs)) {
-            Reponse::erreur($erreurs, 400);
-            return;
-        }
+
+        error_log("Commande créée avec succès : " . $commande->getId() . " pour l'utilisateur : " . $commande->getUserId());
         Flight::response()->header('Location', "/api/v1/commandes/$id");
-        Reponse::ok(['message' => 'Commande créée avec succès', 'commande' => $commande], 201);
+        $bodyCommande = [
+            'id' => $commande->getId(),
+            'date_commande' => $commande->getDateCommande(),
+            'user_id' => $commande->getUserId(),
+            'statut' => $commande->getStatut()
+        ];
+        Reponse::ok(['message' => 'Commande créée avec succès', 'commande' => $bodyCommande], 201);
     }
     public function update($id): void{
         $data = json_decode(Flight::request()->getBody(), true);
 
         $commande = new Commande(null, 0, '', [], $this->app);
+        $erreurs = Commande::valider($data);
+        if(!empty($erreurs)) {
+            Reponse::erreur($erreurs, 400);
+            return;
+        }
         $commande->setId($id);
         $commande->setDateCommande($data['date_commande']);
         $commande->setUserId($data['user_id']);
         $commande->setStatut($data['statut']);
         $commande->modifier();
-        $erreurs = Commande::valider($data);
-
-        if(!empty($erreurs)) {
-            Reponse::erreur($erreurs, 400);
-            return;
-        }
-        Reponse::ok(['message' => 'Commande modifiée avec succès', 'commande' => $commande], 200);
+        
+        $bodyCommande = [
+            'id' => $commande->getId(),
+            'date_commande' => $commande->getDateCommande(),
+            'user_id' => $commande->getUserId(),
+            'statut' => $commande->getStatut()
+        ];
+        Reponse::ok(['message' => 'Commande modifiée avec succès', 'commande' => $bodyCommande], 200);
     }
     public function delete($id): void{
         $commande = new Commande(null, 0, '', [], $this->app);

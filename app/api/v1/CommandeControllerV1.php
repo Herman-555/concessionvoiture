@@ -32,7 +32,13 @@ class CommandeControllerV1
         $commande->setUserId($data['user_id']);
         $commande->setStatut($data['statut']);
         $id = $commande->insertCommandes();
+        $erreurs = Commande::valider($data);
+        if (!empty($erreurs)) {
+            Reponse::erreur($erreurs, 400);
+            return;
+        }
         Flight::response()->header('Location', "/api/v1/commandes/$id");
+        Reponse::ok(['message' => 'Commande créée avec succès', 'commande' => $commande], 201);
     }
     public function update($id): void{
         $data = json_decode(Flight::request()->getBody(), true);
@@ -43,11 +49,19 @@ class CommandeControllerV1
         $commande->setUserId($data['user_id']);
         $commande->setStatut($data['statut']);
         $commande->modifier();
+        $erreurs = Commande::valider($data);
+
+        if(!empty($erreurs)) {
+            Reponse::erreur($erreurs, 400);
+            return;
+        }
+        Reponse::ok(['message' => 'Commande modifiée avec succès', 'commande' => $commande], 200);
     }
     public function delete($id): void{
         $commande = new Commande(null, 0, '', [], $this->app);
         $commande->setId($id);
         $commande->supprimer();
+        Reponse::ok(['message' => 'Commande supprimée avec succès'], 204);
     }
 
     public function lister(): void

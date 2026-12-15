@@ -27,4 +27,29 @@ class CommandeControllerV1
             'database' => $pdo->query('SELECT 1')->fetchColumn() === 1 ? 'connected' : 'error',
         ]);
     }
+    public function create(): void{
+        $data = json_decode(Flight::request()->getBody(), true);
+
+        $commande = new Commande(null, 0, '', [], $this->app);
+        $commande->setDateCommande($data['date_commande']);
+        $commande->setUserId($data['user_id']);
+        $commande->setStatut($data['statut']);
+        $id = $commande->insertCommandes();
+        Flight::response()->header('Location', "/api/v1/commandes/$id");
+    }
+    public function update($id): void{
+        $data = json_decode(Flight::request()->getBody(), true);
+
+        $commande = new Commande(null, 0, '', [], $this->app);
+        $commande->setId($id);
+        $commande->setDateCommande($data['date_commande']);
+        $commande->setUserId($data['user_id']);
+        $commande->setStatut($data['statut']);
+        $commande->modifier();
+    }
+    public function delete($id): void{
+        $commande = new Commande(null, 0, '', [], $this->app);
+        $commande->setId($id);
+        $commande->supprimer();
+    }
 }

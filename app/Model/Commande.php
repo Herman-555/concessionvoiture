@@ -17,6 +17,9 @@ class Commande {
         $this->statut = $statut;
         $this->lignes = $lignes;
     }
+    public function setId($id) {
+        $this->id = $id;
+    }
 
     public function getId() {
         return $this->id;
@@ -25,13 +28,22 @@ class Commande {
     public function getDateCommande() {
         return $this->date_commande;
     }
+    public function setDateCommande($date_commande) {
+        $this->date_commande = $date_commande;
+    }
 
     public function getUserId() {
         return $this->user_id;
     }
+    public function setUserId($user_id) {
+        $this->user_id = $user_id;
+    }
 
     public function getStatut() {
         return $this->statut;
+    }
+    public function setStatut($statut) {
+        $this->statut = $statut;
     }
 
     public function obtenirPourUtilisateur(int $userId, string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
@@ -320,9 +332,6 @@ class Commande {
         }
     }
 
-    public function setStatut($statut) {
-        $this->statut = $statut;
-    }
     public function insertCommandes(){
         $pdo = $this->app->get('db');
         $stmt = $pdo->prepare(
@@ -347,5 +356,48 @@ class Commande {
                 'prix_unitaire' => $ligne->getPrixUnitaire()
             ]);
         }
+        return $this->id;
+    }
+    public function modifier(){
+        $pdo = $this->app->get('db');
+        $stmt = $pdo->prepare(
+            "UPDATE commande
+             SET date_commande = :date_commande,
+                 user_id = :user_id,
+                 statut = :statut,
+                 date_limite = CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            'date_commande' => $this->date_commande,
+            'user_id' => $this->user_id,
+            'statut' => $this->statut,
+            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
+            'id' => $this->id
+        ]);
+    }
+    public function supprimer(){
+        $pdo = $this->app->get('db');
+        $stmt = $pdo->prepare(
+            "DELETE FROM commande WHERE id = :id"
+        );
+        $stmt->execute([
+            'id' => $this->id
+        ]);
+    }
+    public function valider($data): array{
+        $erreurs = [];
+        if (empty($data['date_commande'])) {
+            $erreurs['date_commande'] = 'La date de commande est obligatoire.';
+        }
+        if(!isset($data['user_id'])) {
+            $erreurs['user_id'] = 'L\'ID de l\'utilisateur est obligatoire.';
+        }
+        if (empty($data['statut'])) {
+            $erreurs['statut'] = 'Le statut est obligatoire.';
+        } elseif (!in_array($data['statut'], ['draft', 'validated', 'cancelled', 'delivered'], true)) {
+            $erreurs['statut'] = 'Le statut doit être l\'un des suivants : draft, validated, cancelled, delivered.';
+        }
+        return $erreurs;
     }
 }

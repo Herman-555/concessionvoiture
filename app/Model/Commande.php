@@ -78,7 +78,7 @@ class Commande {
         return $this->obtenirDetails($commandeId, null);
     }
 
-    private function obtenirDetails(int $commandeId, ?int $userId): ?array
+    public function obtenirDetails(int $commandeId, ?int $userId): ?array
     {
         $filtreUtilisateur = $userId === null ? '' : ' AND c.user_id = :user_id';
         $parametres = ['commande_id' => $commandeId];

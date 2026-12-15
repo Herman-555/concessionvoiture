@@ -6,11 +6,8 @@ namespace App\api\v1;
 
 use App\Model\Commande;
 use App\Model\LigneCommande;
-use App\Model\Voiture;
-use App\Model\Modele;
-use App\Model\Categorie;
-use App\Model\Marque;
 use flight\Engine;
+use App\api\Reponse;
 
 
 class CommandeControllerV1
@@ -52,4 +49,26 @@ class CommandeControllerV1
         $commande->setId($id);
         $commande->supprimer();
     }
+
+    public function lister(): void
+    {
+        $commandeModel = new Commande(null, 0, '', [], $this->app);
+        $liste = $commandeModel->obtenirToutes();
+        Reponse::ok($liste, 200);
+    }
+
+    public function lire($id): void
+    {
+        $isValidId = filter_var($id, FILTER_VALIDATE_INT);
+        $commandeModel = new Commande(null, 0, '', [], $this->app);
+        $commande = $commandeModel->obtenirDetails (intval($id),null);
+
+        if ($commande === null || !$isValidId ) {
+            Reponse::erreur((array)'Commande introuvable',404);
+            return;
+        }
+        Reponse::ok($commande, 200);
+
+    }
+
 }

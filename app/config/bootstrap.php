@@ -25,6 +25,7 @@ Flight::set('flight.views.path', PROJECT_ROOT . '/app/views');
 
 require __DIR__ . '/services.php';
 require __DIR__ . '/routes.php';
+require PROJECT_ROOT . DIRECTORY_SEPARATOR . 'app' . DIRECTORY_SEPARATOR . 'api' . DIRECTORY_SEPARATOR . 'routes.php';
 
 Flight::set('flight.log_errors', true);
 

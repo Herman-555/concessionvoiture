@@ -19,7 +19,7 @@ use App\Controller\TableauDeBordController;
 
 // Une route délègue le traitement HTTP à une méthode de contrôleur.
 Flight::route('GET /', [AuthController::class, 'loginForm']);
-Flight::route('GET /health/db', [HealthController::class, 'database']);
+//Flight::route('GET /health/db', [HealthController::class, 'database']);
 Flight::route('GET /hello/@name', [HelloController::class, 'show']);
 Flight::route('GET /example/search', [ExampleController::class, 'search']);
 Flight::route('POST /example/submit', [ExampleController::class, 'submit']);

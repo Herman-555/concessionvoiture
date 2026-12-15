@@ -335,15 +335,13 @@ class Commande {
     public function insertCommandes(){
         $pdo = $this->app->get('db');
         $stmt = $pdo->prepare(
-            "INSERT INTO commande (date_commande, user_id, statut, date_limite)
-             VALUES (:date_commande, :user_id, :statut,
-                     CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END)"
+            "INSERT INTO commande (date_commande, user_id, statut)
+             VALUES (:date_commande, :user_id, :statut)"
         );
         $stmt->execute([
             'date_commande' => $this->date_commande,
             'user_id' => $this->user_id,
             'statut' => $this->statut,
-            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
         ]);
         $this->id = (int) $pdo->lastInsertId();
 
@@ -364,15 +362,13 @@ class Commande {
             "UPDATE commande
              SET date_commande = :date_commande,
                  user_id = :user_id,
-                 statut = :statut,
-                 date_limite = CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END
+                 statut = :statut
              WHERE id = :id"
         );
         $stmt->execute([
             'date_commande' => $this->date_commande,
             'user_id' => $this->user_id,
             'statut' => $this->statut,
-            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
             'id' => $this->id
         ]);
     }
@@ -385,7 +381,7 @@ class Commande {
             'id' => $this->id
         ]);
     }
-    public function valider($data): array{
+    public static function valider($data): array{
         $erreurs = [];
         if (empty($data['date_commande'])) {
             $erreurs['date_commande'] = 'La date de commande est obligatoire.';

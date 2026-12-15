@@ -2,6 +2,7 @@
 
 use App\api\Reponse;
 use App\api\v1\CommandeControllerV1;
+use App\api\DeprecationMiddleware;
 
 Flight::route('GET /health/db', [CommandeControllerV1::class, 'database']);
 
@@ -17,4 +18,4 @@ Flight::group('/api/v1', function () {
             Reponse::erreur(['Route introuvable'], 404);
         }
     });
-});
+}, [new DeprecationMiddleware()]);

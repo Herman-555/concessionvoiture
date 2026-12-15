@@ -43,7 +43,7 @@ php database/migrate.php --fresh
 Lancer le serveur de développement :
 
 ```sh
-php -S 127.0.0.1:8000 -t public public/router.php
+php -S 127.0.0.1:8000 -t public
 ```
 
 Ouvrir ensuite `http://127.0.0.1:8000`.

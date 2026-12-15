@@ -188,9 +188,11 @@ class CommandeController
         [$tri, $ordre] = $this->lireTri(['id', 'client', 'date_commande', 'statut'], 'date_commande');
         $filtres = $this->lireFiltres();
         $modele = new Commande(null, 0, '', [], $this->app);
+        $resultatCommandes = $modele->obtenirToutes($tri, $ordre, $filtres);
         $this->app->render('gestion-commandes', [
             'currentUser' => $currentUser,
-            'commandes' => $modele->obtenirToutes($tri, $ordre, $filtres),
+            'commandes' => $resultatCommandes['lignes'] ?? [],
+            'totalCommandes' => (int) ($resultatCommandes['total'] ?? 0),
             'categories' => $modele->obtenirCategories(), 'filtres' => $filtres,
             'tri' => $tri,
             'ordre' => $ordre,

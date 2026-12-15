@@ -167,7 +167,7 @@ class Commande {
         }
     }
 
-    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = []): array
+    public function obtenirToutes(string $tri = 'date_commande', string $ordre = 'DESC', array $filtres = [], ?int $limite = null, int $decalage = 0): array
     {
         $colonnesTri = [
             'id' => 'c.id',
@@ -179,16 +179,35 @@ class Commande {
         $ordreSql = strtoupper($ordre) === 'ASC' ? 'ASC' : 'DESC';
 
         [$where, $parametres] = $this->construireFiltres($filtres, true);
+
+        $limitSql = "" ;
+        if ($limite != null) {
+            $limitSql = 'LIMIT '. $limite .' OFFSET '. $decalage ;
+        }
+
         $requete = $this->app->get('db')->prepare(
-            'SELECT c.id, c.date_commande, c.statut, c.user_id,
+            'SELECT c.id, c.date_commande, c.statut, SUM(lc.quantite * lc.prix_unitaire) AS montant, c.date_limite, c.user_id,
                     u.nom AS client_nom, u.email AS client_email
+             FROM commande c
+             JOIN users u ON u.id = c.user_id
+             LEFT JOIN ligne_commande lc ON lc.commande_id = c.id
+             WHERE c.supprime_le IS NULL ' . $where . '
+             GROUP BY c.id ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC '
+            . $limitSql
+        );
+        $requete->execute($parametres);
+        $val = $requete->fetchAll();
+
+        $requeteTotal = $this->app->get('db')->prepare(
+            'SELECT count(*) AS total
              FROM commande c
              JOIN users u ON u.id = c.user_id
              WHERE c.supprime_le IS NULL ' . $where . '
              ORDER BY ' . $colonneTri . ' ' . $ordreSql . ', c.id DESC'
         );
-        $requete->execute($parametres);
-        return $requete->fetchAll();
+        $requeteTotal->execute($parametres);
+        $total = $requeteTotal->fetchColumn();
+        return ['lignes' => $val, 'total' => $total];
     }
 
     public function obtenirCategories(): array
@@ -335,13 +354,15 @@ class Commande {
     public function insertCommandes(){
         $pdo = $this->app->get('db');
         $stmt = $pdo->prepare(
-            "INSERT INTO commande (date_commande, user_id, statut)
-             VALUES (:date_commande, :user_id, :statut)"
+            "INSERT INTO commande (date_commande, user_id, statut, date_limite)
+             VALUES (:date_commande, :user_id, :statut,
+                     CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END)"
         );
         $stmt->execute([
             'date_commande' => $this->date_commande,
             'user_id' => $this->user_id,
             'statut' => $this->statut,
+            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
         ]);
         $this->id = (int) $pdo->lastInsertId();
 
@@ -362,13 +383,15 @@ class Commande {
             "UPDATE commande
              SET date_commande = :date_commande,
                  user_id = :user_id,
-                 statut = :statut
+                 statut = :statut,
+                 date_limite = CASE WHEN :est_brouillon = 1 THEN datetime('now', '+48 hours') ELSE NULL END
              WHERE id = :id"
         );
         $stmt->execute([
             'date_commande' => $this->date_commande,
             'user_id' => $this->user_id,
             'statut' => $this->statut,
+            'est_brouillon' => $this->statut === 'draft' ? 1 : 0,
             'id' => $this->id
         ]);
     }
@@ -381,7 +404,7 @@ class Commande {
             'id' => $this->id
         ]);
     }
-    public static function valider($data): array{
+    public function valider($data): array{
         $erreurs = [];
         if (empty($data['date_commande'])) {
             $erreurs['date_commande'] = 'La date de commande est obligatoire.';

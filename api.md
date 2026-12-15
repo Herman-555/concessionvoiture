@@ -47,9 +47,59 @@ curl -i -X DELETE "$BASE/api/v1/commandes/$ID"
 Le retrait est prévu le **30 juin 2027 à 23:59:59 UTC**.
 ```
 
+## API v2
+
+La v2 expose actuellement la vérification de la base et la liste des commandes. Elle renvoie les commandes dans `data` et les informations de pagination dans `meta`.
+
+| Verbe | Adresse | Paramètres de requête | Description | Codes |
+|---|---|---|---|---|
+| GET | `/api/v2/health/db` | aucun | Vérifier la connexion à la base | 200 |
+| GET | `/api/v2/commandes` | `statut`, `limite`, `decalage` | Lister les commandes, avec filtre facultatif par statut et pagination par décalage | 200 |
+
+### Paramètres de `GET /api/v2/commandes`
+
+| Paramètre | Type | Défaut | Description |
+|---|---|---|---|
+| `statut` | chaîne | aucun | Filtre les commandes par statut exact, par exemple `draft`, `validated`, `delivered` ou `cancelled`. |
+| `limite` | entier positif | aucun | Nombre maximal de commandes. Une valeur supérieure à 1000 est ramenée à 1000. Si elle est absente ou inférieure à 1, aucune limite n'est appliquée. |
+| `decalage` | entier | `0` | Nombre de commandes à ignorer avant de retourner les résultats. Les valeurs négatives sont ramenées à 0. |
+
+Exemple : récupérer jusqu'à 10 commandes `validated` à partir de la 21e :
+
+```bash
+BASE='http://localhost:8000'
+curl -i "$BASE/api/v2/commandes?statut=validated&limite=10&decalage=20"
+```
+
+Exemple de réponse `200` :
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "client": "Rakoto",
+      "montant": { "valeur": 15000, "devise": "MGA" },
+      "statut": "validated",
+      "date_commande": "2026-12-15"
+    }
+  ],
+  "meta": {
+    "page": 3,
+    "limite": 10,
+    "decalage": 20,
+    "total": 42
+  }
+}
+```
+
+`meta.page` est calculé à partir de `decalage` et `limite`. Si `limite` est absente, toutes les lignes correspondantes sont renvoyées et `meta.limite` vaut `null`.
+
+Les routes v2 inconnues renvoient actuellement `404` avec le format d'erreur commun de l'API : `{"erreur":["Route introuvable"]}`. La v2 ne propose pas encore les opérations de lecture détaillée, création, modification ou suppression.
+
 ## Migration v1 vers v2
 
-1. Attendre la disponibilité des routes v2 dans le serveur.
+1. Utiliser les routes v2 disponibles dans le serveur.
 2. Centraliser l’URL de base de l’API dans le client.
 3. Remplacer `/api/v1` par `/api/v2` et adapter les champs/réponses selon le contrat v2.
 4. Tester le client sur v2 avant le retrait prévu de v1.

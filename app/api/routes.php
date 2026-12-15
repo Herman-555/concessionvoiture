@@ -1,5 +1,5 @@
 <?php
 
-use App\Controller\HealthController;
+use App\api\v1\CommandeControllerV1;
 
-Flight::route('GET /health/db', [HealthController::class, 'database']);
+Flight::route('GET /health/db', [CommandeControllerV1::class, 'database']);

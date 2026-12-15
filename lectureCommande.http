@@ -1,0 +1,6 @@
+### GET request to example server
+GET http://localhost:8000/api/v1/commandes/sdjkghs
+
+#    ?generated-in=PhpStorm
+
+###

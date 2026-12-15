@@ -180,7 +180,7 @@ class Commande {
 
         [$where, $parametres] = $this->construireFiltres($filtres, true);
         $requete = $this->app->get('db')->prepare(
-            'SELECT c.id, c.date_commande, c.statut, c.date_limite, c.user_id,
+            'SELECT c.id, c.date_commande, c.statut, c.user_id,
                     u.nom AS client_nom, u.email AS client_email
              FROM commande c
              JOIN users u ON u.id = c.user_id
